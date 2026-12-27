@@ -11,6 +11,7 @@ import { useBack } from "@/lib/back";
 function CalCaption({ calendarMonth, minDate, maxDate }: MonthCaptionProps & { minDate?: Date; maxDate?: Date }) {
   const { goToMonth, previousMonth, nextMonth } = useDayPicker();
   const [yearsOpen, setYearsOpen] = useState(false);
+  useBack(yearsOpen, () => setYearsOpen(false));
   const date = calendarMonth.date;
   const year = date.getFullYear();
   const minYear = minDate ? minDate.getFullYear() : 1900;
@@ -149,7 +150,7 @@ export function DatePicker({
   };
   const toggle = () => (open ? close() : show());
 
-  useBack(open, close);
+  useBack(open, () => (typed ? setTyped("") : close()));
 
   useEffect(() => {
     if (!open) return;
@@ -159,19 +160,9 @@ export function DatePicker({
         setTyped("");
       }
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      if (typed) return setTyped("");
-      setOpen(false);
-    };
     document.addEventListener("mousedown", onDown, true);
-    document.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("mousedown", onDown, true);
-      document.removeEventListener("keydown", onKey, true);
-    };
-  }, [open, typed]);
+    return () => document.removeEventListener("mousedown", onDown, true);
+  }, [open]);
 
   const onTypeKey = (e: React.KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;

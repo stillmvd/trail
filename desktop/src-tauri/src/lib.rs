@@ -151,6 +151,23 @@ fn create_backup(
     Ok(dest)
 }
 
+#[tauri::command(async)]
+fn clean_backup_leftovers(app: tauri::AppHandle, dest_dir: String) -> Result<(), String> {
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    remove_leftovers(&data_dir, "backup-snapshot-", ".db");
+    remove_leftovers(Path::new(&dest_dir), "timeline-backup-", ".zip.part");
+    Ok(())
+}
+
+fn remove_leftovers(dir: &Path, prefix: &str, suffix: &str) {
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with(prefix) && name.ends_with(suffix) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn write_backup(snapshot: &Path, media: &Path, dest: &str) -> Result<(), String> {
     if let Some(parent) = Path::new(dest).parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -229,12 +246,17 @@ fn restore_backup(app: tauri::AppHandle, zip_path: String) -> Result<(), String>
 }
 
 const PENDING_RESTORE: &str = "timeline.db.restore";
+const FAILED_RESTORE: &str = "timeline.db.restore.failed";
 
 fn stage_restore(zip_path: &str, data_dir: &Path) -> Result<(), String> {
     let db_part = data_dir.join("timeline.db.restore.part");
     let media_part = data_dir.join("media.restore.part");
     let result = unpack_backup(zip_path, data_dir, &db_part, &media_part).and_then(|()| {
-        fs::rename(&db_part, data_dir.join(PENDING_RESTORE)).map_err(|e| e.to_string())
+        fs::rename(&db_part, data_dir.join(PENDING_RESTORE)).map_err(|e| e.to_string())?;
+        match fs::remove_file(data_dir.join(FAILED_RESTORE)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        }
     });
     if result.is_err() {
         let _ = fs::remove_file(&db_part);
@@ -317,11 +339,27 @@ fn keep_media(media: &Path, copy: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-fn apply_pending_restore(dir: &Path) -> std::io::Result<()> {
+fn apply_pending_restore(dir: &Path) -> std::io::Result<bool> {
     let pending = dir.join(PENDING_RESTORE);
+    let failed = dir.join(FAILED_RESTORE);
     if !pending.is_file() {
-        return Ok(());
+        return Ok(false);
     }
+    let result = if failed.exists() {
+        Ok(false)
+    } else {
+        swap_restored(dir, &pending).map(|()| true)
+    };
+    if !matches!(result, Ok(true)) {
+        let _ = fs::write(&failed, "");
+        if fs::remove_file(&pending).is_ok() {
+            let _ = fs::remove_file(&failed);
+        }
+    }
+    result
+}
+
+fn swap_restored(dir: &Path, pending: &Path) -> std::io::Result<()> {
     let stamp = pending
         .metadata()?
         .modified()?
@@ -333,22 +371,21 @@ fn apply_pending_restore(dir: &Path) -> std::io::Result<()> {
             dir.join(format!("timeline.before-restore-{stamp}.db{suffix}")),
         )
     });
-    keep_media(
-        &dir.join("media"),
-        &dir.join(format!("media.before-restore-{stamp}")),
-    )?;
+    let old_media = dir.join(format!("media.before-restore-{stamp}"));
     let swap = || {
+        keep_media(&dir.join("media"), &old_media)?;
         for (live, old) in &files {
             if live.exists() {
                 fs::rename(live, old)?;
             }
         }
-        fs::rename(&pending, dir.join("timeline.db"))
+        fs::rename(pending, dir.join("timeline.db"))
     };
     swap().inspect_err(|_| {
         for (live, old) in &files {
             let _ = fs::rename(old, live);
         }
+        let _ = fs::remove_dir_all(&old_media);
     })
 }
 
@@ -633,6 +670,7 @@ pub fn run() {
             snapshot_media,
             list_media_files,
             delete_media_thumb,
+            clean_backup_leftovers,
             create_backup,
             restore_backup,
             #[cfg(windows)]
@@ -640,18 +678,18 @@ pub fn run() {
         ])
         .setup(|app| {
             migrate_legacy_app_data(app);
-            if let Err(e) = app
+            let restored = app
                 .path()
                 .app_data_dir()
                 .map_err(|e| e.to_string())
-                .and_then(|dir| apply_pending_restore(&dir).map_err(|e| e.to_string()))
-            {
+                .and_then(|dir| apply_pending_restore(&dir).map_err(|e| e.to_string()));
+            if let Err(e) = &restored {
                 use tauri_plugin_notification::NotificationExt;
                 let _ = app
                     .notification()
                     .builder()
                     .title("Бэкап не восстановлен")
-                    .body(format!("Trail открыл прежние данные и попробует снова при следующем запуске: {e}"))
+                    .body(format!("Trail открыл прежние данные. Попробуй восстановить ещё раз. Причина: {e}"))
                     .show();
             }
             // TODO: удалить после 1.0 — превью удалённой «Сводки».
@@ -661,7 +699,7 @@ pub fn run() {
             setup_tray(app)?;
 
             // Автостарт поднимает приложение с --minimized: живёт в трее, окно не показываем.
-            if !std::env::args().any(|a| a == "--minimized") {
+            if restored != Ok(false) || !std::env::args().any(|a| a == "--minimized") {
                 show_main(app.handle());
             }
 
@@ -763,6 +801,28 @@ mod tests {
     }
 
     #[test]
+    fn leftovers_are_removed_and_archives_stay() {
+        let dir = temp("leftovers");
+        for name in [
+            "backup-snapshot-1.db",
+            "timeline-backup-1.zip",
+            "timeline-backup-2.zip.part",
+            "timeline.db",
+            "other.zip.part",
+        ] {
+            fs::write(dir.join(name), b"x").unwrap();
+        }
+        remove_leftovers(&dir, "backup-snapshot-", ".db");
+        remove_leftovers(&dir, "timeline-backup-", ".zip.part");
+        remove_leftovers(&dir.join("missing"), "", "");
+        assert_eq!(
+            names(&dir),
+            ["media", "other.zip.part", "timeline-backup-1.zip", "timeline.db"]
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn interrupted_restore_keeps_live_db() {
         for (case, needle, shift) in [
             ("db", b"timeline.db".as_slice(), 100),
@@ -810,9 +870,11 @@ mod tests {
         fs::write(data.join("timeline.db-wal"), b"wal").unwrap();
         fs::write(data.join("media/new.webp"), b"new-photo").unwrap();
         let zip = archive(&dir, &fake_db(4));
+        fs::write(data.join(FAILED_RESTORE), "").unwrap();
         stage_restore(&zip, &data).unwrap();
         assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live");
-        apply_pending_restore(&data).unwrap();
+        assert!(apply_pending_restore(&data).unwrap());
+        assert!(!apply_pending_restore(&data).unwrap());
         assert_eq!(fs::read(data.join("timeline.db")).unwrap(), fake_db(4));
         assert_eq!(fs::read(data.join("media/a.webp")).unwrap(), b"photo-from-archive");
         let left = names(&data);
@@ -828,26 +890,29 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn failed_swap_rolls_back() {
+    fn failed_restore_is_not_applied_later() {
         use std::os::windows::fs::OpenOptionsExt;
 
-        let dir = temp("rollback");
-        let data = live(&dir);
-        fs::write(data.join("timeline.db-wal"), b"wal").unwrap();
-        fs::write(data.join(PENDING_RESTORE), fake_db(5)).unwrap();
-        let lock = fs::OpenOptions::new()
-            .read(true)
-            .share_mode(3)
-            .open(data.join("timeline.db-wal"))
-            .unwrap();
-        assert!(apply_pending_restore(&data).is_err());
-        drop(lock);
-        let mut left = names(&data);
-        left.retain(|n| !n.starts_with("media"));
-        assert_eq!(left, ["timeline.db", "timeline.db-wal", PENDING_RESTORE]);
-        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live");
-        apply_pending_restore(&data).unwrap();
-        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), fake_db(5));
-        fs::remove_dir_all(dir).unwrap();
+        for locked in ["timeline.db-wal", PENDING_RESTORE] {
+            let dir = temp(&format!("rollback-{locked}"));
+            let data = live(&dir);
+            fs::write(data.join("timeline.db-wal"), b"wal").unwrap();
+            fs::write(data.join(PENDING_RESTORE), fake_db(5)).unwrap();
+            let lock = fs::OpenOptions::new()
+                .read(true)
+                .share_mode(3)
+                .open(data.join(locked))
+                .unwrap();
+            assert!(apply_pending_restore(&data).is_err(), "{locked}");
+            assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live", "{locked}");
+            drop(lock);
+            fs::write(data.join("timeline.db"), b"newer").unwrap();
+            assert!(!apply_pending_restore(&data).unwrap(), "{locked}");
+            assert_eq!(names(&data), ["media", "timeline.db", "timeline.db-wal"], "{locked}");
+            assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"newer", "{locked}");
+            assert_eq!(fs::read(data.join("timeline.db-wal")).unwrap(), b"wal", "{locked}");
+            assert_eq!(fs::read(data.join("media/a.webp")).unwrap(), b"live-photo", "{locked}");
+            fs::remove_dir_all(dir).unwrap();
+        }
     }
 }

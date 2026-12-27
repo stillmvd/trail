@@ -5,6 +5,7 @@ import { addCategory, listCategories, type Category, type CategoryNode } from "@
 import { resolveIcon } from "@/lib/icons";
 import { CATEGORY_COLORS, onColorFor, shadeColor } from "@/lib/colors";
 import { bumpDataVersion } from "@/lib/dataVersion";
+import { normalize } from "@/lib/filter";
 import { setQueryData } from "@/lib/useQuery";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { IconPicker } from "@/components/ui/IconPicker";
@@ -269,11 +270,11 @@ function Screen({
       />
     );
 
-  const q = query.trim().toLowerCase();
+  const q = normalize(query.trim());
   const found = q
     ? categories.flatMap((c) => [
-        ...(c.name.toLowerCase().includes(q) ? [{ cat: c as Category, parent: null as CategoryNode | null }] : []),
-        ...c.children.filter((x) => x.name.toLowerCase().includes(q)).map((x) => ({ cat: x, parent: c })),
+        ...(normalize(c.name).includes(q) ? [{ cat: c as Category, parent: null as CategoryNode | null }] : []),
+        ...c.children.filter((x) => normalize(x.name).includes(q)).map((x) => ({ cat: x, parent: c })),
       ])
     : [];
 

@@ -41,12 +41,15 @@ function firstUrl(dt: DataTransfer): string | null {
 
 async function download(url: string): Promise<File> {
   if (!url.startsWith("data:") && LOCAL_HOST.test(new URL(url).host)) throw new Error("локальные адреса не загружаются");
+  const secure = url.replace(/^http:/i, "https:");
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
     const res = url.startsWith("data:")
       ? await window.fetch(url)
-      : await httpFetch(url, { headers: { Origin: "" }, signal: ctrl.signal });
+      : await httpFetch(secure, { headers: { Origin: "" }, signal: ctrl.signal }).catch((e) => {
+          throw secure === url ? e : new Error("сайт не отдаёт её по https — сохрани картинку и перетащи файл");
+        });
     if (!res.ok) throw new Error(`сервер ответил ${res.status}`);
     if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) throw new Error("картинка больше 30 МБ");
     const blob = await res.blob();

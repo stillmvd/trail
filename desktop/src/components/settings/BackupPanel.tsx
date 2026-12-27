@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/Toast";
 import {
   backupDirStore,
   backupEnabledStore,
+  backupErrorStore,
   backupIntervalStore,
   backupKeepStore,
   backupLastStore,
@@ -73,6 +74,7 @@ export function BackupPanel() {
   const interval = backupIntervalStore.use();
   const keep = backupKeepStore.use();
   const last = backupLastStore.use();
+  const error = backupErrorStore.use();
 
   const { data: fallbackDir } = useQuery(defaultBackupDir);
 
@@ -134,7 +136,12 @@ export function BackupPanel() {
         <SwitchRow
           icon={<Archive {...ICON} />}
           title="Делать автоматически"
-          description={lastText}
+          description={
+            <>
+              {error && <span className="block text-rust">Последняя попытка не удалась: {error}</span>}
+              {lastText}
+            </>
+          }
           checked={enabled}
           onChange={(v) => backupEnabledStore.set(v ? "1" : "0")}
         />

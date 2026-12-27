@@ -22,7 +22,7 @@ export function isFilterActive(filter: EventFilter): boolean {
   );
 }
 
-const normalize = (text: string) => text.toLowerCase().replace(/ё/g, "е");
+export const normalize = (text: string) => text.toLowerCase().replace(/ё/g, "е");
 
 export function matchesFilter(event: TimelineEvent, filter: EventFilter): boolean {
   const query = normalize(filter.query.trim());

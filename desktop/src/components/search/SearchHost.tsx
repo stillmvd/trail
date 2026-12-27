@@ -21,13 +21,11 @@ export function SearchHost() {
       const t = e.target as HTMLElement | null;
       const editable =
         t?.tagName === "INPUT" || t?.tagName === "TEXTAREA" || t?.isContentEditable;
-      if ((e.ctrlKey || e.metaKey) && e.code === "KeyF") {
-        e.preventDefault();
-        searchOpenStore.set(true);
-      } else if (e.code === "Slash" && !editable && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        searchOpenStore.set(true);
-      }
+      const find = (e.ctrlKey || e.metaKey) && e.code === "KeyF";
+      const slash = e.code === "Slash" && !editable && !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (!find && !slash) return;
+      e.preventDefault();
+      if (!document.querySelector("[aria-modal='true']")) searchOpenStore.set(true);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
