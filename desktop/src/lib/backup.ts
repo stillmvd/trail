@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, documentDir, join } from "@tauri-apps/api/path";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -7,7 +6,7 @@ import { getDb } from "@/db/database";
 
 export type BackupInterval = "day" | "week";
 
-export const backupEnabledStore = createLocalStore<"1" | "0">("trail.backup.enabled", "0");
+export const backupEnabledStore = createLocalStore<"1" | "0">("trail.backup.enabled", import.meta.env.DEV ? "0" : "1");
 // Путь абсолютный: перенос старого значения увёл бы бэкапы в папку с прежним именем,
 // которую Rust молча пересоздал бы. Сбрасываем на дефолт.
 export const backupDirStore = createLocalStore<string>("trail.backup.dir", "", false);
@@ -19,8 +18,6 @@ const INTERVAL_MS: Record<BackupInterval, number> = {
   day: 24 * 60 * 60 * 1000,
   week: 7 * 24 * 60 * 60 * 1000,
 };
-
-const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 
 function stamp(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -37,7 +34,16 @@ export async function resolveBackupDir(): Promise<string> {
   return backupDirStore.get() || (await defaultBackupDir());
 }
 
-export async function runBackup(destDir: string, keep: number): Promise<string> {
+let running: Promise<string> | null = null;
+
+export function runBackup(destDir: string, keep: number): Promise<string> {
+  running ??= createBackup(destDir, keep).finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+async function createBackup(destDir: string, keep: number): Promise<string> {
   const snapshot = await join(await appDataDir(), `backup-snapshot-${Date.now()}.db`);
   const db = await getDb();
   // VACUUM INTO не принимает плейсхолдеры — путь подставляем строкой, экранируя кавычки.
@@ -54,7 +60,7 @@ export async function restoreBackup(zipPath: string): Promise<void> {
   await relaunch();
 }
 
-async function maybeAutoBackup(): Promise<void> {
+export async function maybeAutoBackup(): Promise<void> {
   if (backupEnabledStore.get() !== "1") return;
 
   const last = Number(backupLastStore.get() || 0);
@@ -62,14 +68,4 @@ async function maybeAutoBackup(): Promise<void> {
   if (last && Date.now() - last < due) return;
 
   await runBackup(await resolveBackupDir(), Number(backupKeepStore.get() || 0));
-}
-
-export function useAutoBackup() {
-  useEffect(() => {
-    maybeAutoBackup().catch(() => {});
-    const timer = setInterval(() => {
-      maybeAutoBackup().catch(() => {});
-    }, CHECK_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, []);
 }

@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 use tauri::Manager;
 
 fn media_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
@@ -135,61 +136,61 @@ fn disable_browser_accelerator_keys(window: &tauri::WebviewWindow) {
 
 // Бэкап: снимок БД делает JS (VACUUM INTO — консистентная копия при открытом коннекте),
 // Rust получает готовый файл и пакует его вместе с media/ в zip.
-#[tauri::command]
+#[tauri::command(async)]
 fn create_backup(
     app: tauri::AppHandle,
     db_snapshot: String,
     dest: String,
     keep: usize,
 ) -> Result<String, String> {
-    use std::io::{Read, Write};
+    let snapshot = Path::new(&db_snapshot);
+    let result = media_dir(&app).and_then(|media| write_backup(snapshot, &media, &dest));
+    let _ = fs::remove_file(snapshot);
+    result?;
+    rotate_backups(&dest, keep)?;
+    Ok(dest)
+}
+
+fn write_backup(snapshot: &Path, media: &Path, dest: &str) -> Result<(), String> {
+    if let Some(parent) = Path::new(dest).parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let part = format!("{dest}.part");
+    let result = pack_backup(snapshot, media, &part)
+        .and_then(|()| fs::rename(&part, dest).map_err(|e| e.to_string()));
+    if result.is_err() {
+        let _ = fs::remove_file(&part);
+    }
+    result
+}
+
+fn pack_backup(snapshot: &Path, media: &Path, part: &str) -> Result<(), String> {
+    use std::io::Write;
     use zip::write::SimpleFileOptions;
 
-    let snapshot = std::path::PathBuf::from(&db_snapshot);
-    let result = (|| -> Result<String, String> {
-        if let Some(parent) = std::path::Path::new(&dest).parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        let file = fs::File::create(&dest).map_err(|e| e.to_string())?;
-        let mut zip = zip::ZipWriter::new(file);
-        let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let file = fs::File::create(part).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipWriter::new(file);
+    let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
-        let mut buf = Vec::new();
-        fs::File::open(&snapshot)
-            .and_then(|mut f| f.read_to_end(&mut buf))
-            .map_err(|e| format!("снимок БД: {e}"))?;
-        zip.start_file("timeline.db", opts).map_err(|e| e.to_string())?;
-        zip.write_all(&buf).map_err(|e| e.to_string())?;
+    let db = fs::read(snapshot).map_err(|e| format!("снимок БД: {e}"))?;
+    zip.start_file("timeline.db", opts).map_err(|e| e.to_string())?;
+    zip.write_all(&db).map_err(|e| e.to_string())?;
 
-        let media = app
-            .path()
-            .app_data_dir()
-            .map_err(|e| e.to_string())?
-            .join("media");
-        if media.is_dir() {
-            for entry in fs::read_dir(&media).map_err(|e| e.to_string())? {
-                let entry = entry.map_err(|e| e.to_string())?;
-                if !entry.path().is_file() {
-                    continue;
-                }
-                let name = entry.file_name().to_string_lossy().to_string();
-                let mut data = Vec::new();
-                fs::File::open(entry.path())
-                    .and_then(|mut f| f.read_to_end(&mut data))
-                    .map_err(|e| e.to_string())?;
-                zip.start_file(format!("media/{name}"), opts)
-                    .map_err(|e| e.to_string())?;
-                zip.write_all(&data).map_err(|e| e.to_string())?;
+    if media.is_dir() {
+        for entry in fs::read_dir(media).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            if !entry.path().is_file() {
+                continue;
             }
+            let name = entry.file_name().to_string_lossy().to_string();
+            let data = fs::read(entry.path()).map_err(|e| e.to_string())?;
+            zip.start_file(format!("media/{name}"), opts)
+                .map_err(|e| e.to_string())?;
+            zip.write_all(&data).map_err(|e| e.to_string())?;
         }
-        zip.finish().map_err(|e| e.to_string())?;
-        Ok(dest.clone())
-    })();
-
-    let _ = fs::remove_file(&snapshot);
-    let created = result?;
-    rotate_backups(&dest, keep)?;
-    Ok(created)
+    }
+    let file = zip.finish().map_err(|e| e.to_string())?;
+    file.sync_all().map_err(|e| e.to_string())
 }
 
 // Оставляем keep свежих архивов; 0 — ротация выключена.
@@ -221,52 +222,134 @@ fn rotate_backups(dest: &str, keep: usize) -> Result<(), String> {
 
 // Восстановление затирает боевые файлы, поэтому вызывающая сторона обязана подтвердить
 // действие у пользователя и перезапустить приложение — коннект к старой БД уже невалиден.
-#[tauri::command]
+#[tauri::command(async)]
 fn restore_backup(app: tauri::AppHandle, zip_path: String) -> Result<(), String> {
     let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    let file = fs::File::open(&zip_path).map_err(|e| e.to_string())?;
+    stage_restore(&zip_path, &data_dir)
+}
+
+const PENDING_RESTORE: &str = "timeline.db.restore";
+
+fn stage_restore(zip_path: &str, data_dir: &Path) -> Result<(), String> {
+    let db_part = data_dir.join("timeline.db.restore.part");
+    let media_part = data_dir.join("media.restore.part");
+    let result = unpack_backup(zip_path, data_dir, &db_part, &media_part).and_then(|()| {
+        fs::rename(&db_part, data_dir.join(PENDING_RESTORE)).map_err(|e| e.to_string())
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(&db_part);
+        let _ = fs::remove_file(&media_part);
+    }
+    result
+}
+
+fn unpack_backup(
+    zip_path: &str,
+    data_dir: &Path,
+    db_part: &Path,
+    media_part: &Path,
+) -> Result<(), String> {
+    let file = fs::File::open(zip_path).map_err(|e| e.to_string())?;
     let mut archive = zip::ZipArchive::new(file).map_err(|e| format!("не архив: {e}"))?;
 
-    if archive.by_name("timeline.db").is_err() {
-        return Err("в архиве нет timeline.db — это не бэкап Trail".into());
-    }
+    let mut db = archive
+        .by_name("timeline.db")
+        .map_err(|_| "в архиве нет timeline.db — это не бэкап Trail")?;
+    write_synced(&mut db, db_part).map_err(|e| format!("база в архиве не читается: {e}"))?;
+    drop(db);
+    check_db(db_part)?;
 
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
         let Some(rel) = entry.enclosed_name() else {
             continue;
         };
-        let name = rel.to_string_lossy().replace('\\', "/");
-        if name != "timeline.db" && !name.starts_with("media/") {
+        if !rel.to_string_lossy().replace('\\', "/").starts_with("media/") {
             continue;
         }
-        let out = if name == "timeline.db" {
-            data_dir.join(PENDING_RESTORE)
-        } else {
-            data_dir.join(&rel)
-        };
+        let out = data_dir.join(&rel);
         if let Some(parent) = out.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let mut dst = fs::File::create(&out).map_err(|e| e.to_string())?;
-        std::io::copy(&mut entry, &mut dst).map_err(|e| e.to_string())?;
+        write_synced(&mut entry, media_part)
+            .and_then(|()| fs::rename(media_part, &out))
+            .map_err(|e| format!("{}: {e}", rel.display()))?;
     }
     Ok(())
 }
 
-const PENDING_RESTORE: &str = "timeline.db.restore";
+fn write_synced(src: &mut impl std::io::Read, path: &Path) -> std::io::Result<()> {
+    let mut dst = fs::File::create(path)?;
+    std::io::copy(src, &mut dst)?;
+    dst.sync_all()
+}
 
-fn apply_pending_restore(app: &tauri::App) {
-    let Ok(dir) = app.path().app_data_dir() else {
-        return;
+fn check_db(path: &Path) -> Result<(), String> {
+    use std::io::Read;
+
+    let mut head = [0u8; 100];
+    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let len = file.metadata().map_err(|e| e.to_string())?.len();
+    let read = file.read_exact(&mut head);
+    let page_size = match u16::from_be_bytes([head[16], head[17]]) {
+        1 => 65536,
+        n => u64::from(n),
     };
+    let pages = u64::from(u32::from_be_bytes([head[28], head[29], head[30], head[31]]));
+    if read.is_err() || !head.starts_with(b"SQLite format 3\0") || len < page_size * pages {
+        return Err("база в архиве повреждена".into());
+    }
+    Ok(())
+}
+
+fn keep_media(media: &Path, copy: &Path) -> std::io::Result<()> {
+    if !media.is_dir() {
+        return Ok(());
+    }
+    fs::create_dir_all(copy)?;
+    for entry in fs::read_dir(media)? {
+        let entry = entry?;
+        let to = copy.join(entry.file_name());
+        if entry.path().is_file() && !to.exists() {
+            fs::hard_link(entry.path(), to)?;
+        }
+    }
+    Ok(())
+}
+
+fn apply_pending_restore(dir: &Path) -> std::io::Result<()> {
     let pending = dir.join(PENDING_RESTORE);
     if !pending.is_file() {
-        return;
+        return Ok(());
     }
-    let _ = fs::remove_file(dir.join("timeline.db-wal"));
-    let _ = fs::remove_file(dir.join("timeline.db-shm"));
-    let _ = fs::rename(&pending, dir.join("timeline.db"));
+    let stamp = pending
+        .metadata()?
+        .modified()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let files = ["", "-wal", "-shm"].map(|suffix| {
+        (
+            dir.join(format!("timeline.db{suffix}")),
+            dir.join(format!("timeline.before-restore-{stamp}.db{suffix}")),
+        )
+    });
+    keep_media(
+        &dir.join("media"),
+        &dir.join(format!("media.before-restore-{stamp}")),
+    )?;
+    let swap = || {
+        for (live, old) in &files {
+            if live.exists() {
+                fs::rename(live, old)?;
+            }
+        }
+        fs::rename(&pending, dir.join("timeline.db"))
+    };
+    swap().inspect_err(|_| {
+        for (live, old) in &files {
+            let _ = fs::rename(old, live);
+        }
+    })
 }
 
 #[cfg(windows)]
@@ -557,7 +640,20 @@ pub fn run() {
         ])
         .setup(|app| {
             migrate_legacy_app_data(app);
-            apply_pending_restore(app);
+            if let Err(e) = app
+                .path()
+                .app_data_dir()
+                .map_err(|e| e.to_string())
+                .and_then(|dir| apply_pending_restore(&dir).map_err(|e| e.to_string()))
+            {
+                use tauri_plugin_notification::NotificationExt;
+                let _ = app
+                    .notification()
+                    .builder()
+                    .title("Бэкап не восстановлен")
+                    .body(format!("Trail открыл прежние данные и попробует снова при следующем запуске: {e}"))
+                    .show();
+            }
             // TODO: удалить после 1.0 — превью удалённой «Сводки».
             if let Ok(dir) = app.path().app_data_dir() {
                 let _ = fs::remove_dir_all(dir.join("digest-cache"));
@@ -585,4 +681,173 @@ pub fn run() {
                 comfy_kill(&app.state::<Comfy>());
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("trail-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("media")).unwrap();
+        dir
+    }
+
+    fn fake_db(seed: u8) -> Vec<u8> {
+        let mut db: Vec<u8> = (0..8192u32)
+            .map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8 ^ seed)
+            .collect();
+        db[..16].copy_from_slice(b"SQLite format 3\0");
+        db[16..18].copy_from_slice(&4096u16.to_be_bytes());
+        db[28..32].copy_from_slice(&2u32.to_be_bytes());
+        db
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut out: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        out.sort();
+        out
+    }
+
+    fn archive(root: &Path, db: &[u8]) -> String {
+        let src = root.join("src");
+        fs::create_dir_all(src.join("media")).unwrap();
+        fs::write(src.join("snapshot.db"), db).unwrap();
+        fs::write(src.join("media/a.webp"), b"photo-from-archive").unwrap();
+        let dest = root.join("timeline-backup-1.zip").to_string_lossy().to_string();
+        write_backup(&src.join("snapshot.db"), &src.join("media"), &dest).unwrap();
+        dest
+    }
+
+    fn corrupt(zip: &str, needle: &[u8], shift: usize) {
+        let mut bytes = fs::read(zip).unwrap();
+        let at = bytes.windows(needle.len()).position(|w| w == needle).unwrap();
+        bytes[at + needle.len() + shift] ^= 0xff;
+        fs::write(zip, bytes).unwrap();
+    }
+
+    fn live(root: &Path) -> PathBuf {
+        let dir = root.join("live");
+        fs::create_dir_all(dir.join("media")).unwrap();
+        fs::write(dir.join("timeline.db"), b"live").unwrap();
+        fs::write(dir.join("media/a.webp"), b"live-photo").unwrap();
+        dir
+    }
+
+    #[test]
+    fn failed_backup_leaves_no_archive() {
+        let dir = temp("backup-fail");
+        let dest = dir.join("out/timeline-backup-1.zip");
+        let missing = dir.join("missing.db");
+        assert!(write_backup(&missing, &dir.join("media"), &dest.to_string_lossy()).is_err());
+        assert!(names(&dir.join("out")).is_empty());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn part_does_not_push_out_good_archives() {
+        let dir = temp("rotate");
+        let dest = archive(&dir, &fake_db(1));
+        fs::write(dir.join("timeline-backup-2.zip.part"), b"half").unwrap();
+        rotate_backups(&dest, 1).unwrap();
+        assert_eq!(
+            names(&dir),
+            ["media", "src", "timeline-backup-1.zip", "timeline-backup-2.zip.part"]
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn interrupted_restore_keeps_live_db() {
+        for (case, needle, shift) in [
+            ("db", b"timeline.db".as_slice(), 100),
+            ("media", b"media/a.webp".as_slice(), 4),
+        ] {
+            let dir = temp(&format!("restore-{case}"));
+            let data = live(&dir);
+            let zip = archive(&dir, &fake_db(2));
+            corrupt(&zip, needle, shift);
+            assert!(stage_restore(&zip, &data).is_err(), "{case}");
+            apply_pending_restore(&data).unwrap();
+            assert_eq!(names(&data), ["media", "timeline.db"], "{case}");
+            assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live");
+            assert_eq!(fs::read(data.join("media/a.webp")).unwrap(), b"live-photo");
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn truncated_db_in_archive_is_rejected() {
+        for len in [0, 50, 5000] {
+            let dir = temp(&format!("truncated-{len}"));
+            let data = live(&dir);
+            let zip = archive(&dir, &fake_db(3)[..len]);
+            assert!(stage_restore(&zip, &data).is_err());
+            assert_eq!(names(&data), ["media", "timeline.db"]);
+            fs::remove_dir_all(dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn half_unpacked_part_is_not_applied() {
+        let dir = temp("crash");
+        let data = live(&dir);
+        fs::write(data.join("timeline.db.restore.part"), b"half").unwrap();
+        apply_pending_restore(&data).unwrap();
+        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn restore_replaces_db_and_keeps_previous() {
+        let dir = temp("restore-ok");
+        let data = live(&dir);
+        fs::write(data.join("timeline.db-wal"), b"wal").unwrap();
+        fs::write(data.join("media/new.webp"), b"new-photo").unwrap();
+        let zip = archive(&dir, &fake_db(4));
+        stage_restore(&zip, &data).unwrap();
+        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live");
+        apply_pending_restore(&data).unwrap();
+        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), fake_db(4));
+        assert_eq!(fs::read(data.join("media/a.webp")).unwrap(), b"photo-from-archive");
+        let left = names(&data);
+        let old = left.iter().find(|n| n.ends_with(".db") && n.contains("before-restore")).unwrap();
+        assert_eq!(fs::read(data.join(old)).unwrap(), b"live");
+        assert_eq!(fs::read(data.join(format!("{old}-wal"))).unwrap(), b"wal");
+        fs::remove_file(data.join("media/new.webp")).unwrap();
+        let photos = left.iter().find(|n| n.starts_with("media.before-restore")).unwrap();
+        assert_eq!(fs::read(data.join(photos).join("new.webp")).unwrap(), b"new-photo");
+        assert_eq!(left.len(), 5, "{left:?}");
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn failed_swap_rolls_back() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = temp("rollback");
+        let data = live(&dir);
+        fs::write(data.join("timeline.db-wal"), b"wal").unwrap();
+        fs::write(data.join(PENDING_RESTORE), fake_db(5)).unwrap();
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(3)
+            .open(data.join("timeline.db-wal"))
+            .unwrap();
+        assert!(apply_pending_restore(&data).is_err());
+        drop(lock);
+        let mut left = names(&data);
+        left.retain(|n| !n.starts_with("media"));
+        assert_eq!(left, ["timeline.db", "timeline.db-wal", PENDING_RESTORE]);
+        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), b"live");
+        apply_pending_restore(&data).unwrap();
+        assert_eq!(fs::read(data.join("timeline.db")).unwrap(), fake_db(5));
+        fs::remove_dir_all(dir).unwrap();
+    }
 }

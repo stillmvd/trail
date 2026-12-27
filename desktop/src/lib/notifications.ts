@@ -23,7 +23,7 @@ async function ensurePermission(): Promise<boolean> {
   return (await requestPermission()) === "granted";
 }
 
-type ToastKind = "birthday" | "imagegen";
+type ToastKind = "birthday" | "imagegen" | "backup";
 
 // Родной WinRT-тост несёт клик, плагин — нет. Если WinRT недоступен,
 // падаем на плагин: лучше тост без действий, чем тишина.

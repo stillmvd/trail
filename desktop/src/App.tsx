@@ -8,6 +8,7 @@ import { PeopleProvider } from "./components/events/PeopleProvider";
 import { SearchHost } from "./components/search/SearchHost";
 import { CreateFab } from "./components/nav/CreateFab";
 import { TooltipHost } from "./components/ui/Tooltip";
+import { AutoBackup } from "./components/AutoBackup";
 import { MediaOptimizer } from "./components/MediaOptimizer";
 import { UpdateToast } from "@stillmvd/tauri-ship";
 import { modeStore, type ViewMode } from "./lib/mode";
@@ -15,7 +16,6 @@ import { useApplyTheme } from "./lib/theme";
 import { useBackButton } from "./lib/back";
 import { useCloseToTray } from "./lib/behavior";
 import { useNotifications } from "./lib/notifications";
-import { useAutoBackup } from "./lib/backup";
 import { usePrefetchPages } from "./lib/prefetch";
 import { SettingsPage } from "./pages/SettingsPage";
 import { GalleryPage } from "./pages/GalleryPage";
@@ -41,7 +41,6 @@ export default function App() {
   useApplyTheme();
   useCloseToTray();
   useNotifications();
-  useAutoBackup();
   usePrefetchPages();
   const mode = modeStore.use();
   useBackButton(mode);
@@ -65,6 +64,7 @@ export default function App() {
             <CreateFab />
             <TooltipHost />
             <MediaOptimizer />
+            <AutoBackup />
             <UpdateToast lang="ru" />
             {Agentation && (
               <Suspense>

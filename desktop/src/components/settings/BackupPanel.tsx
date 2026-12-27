@@ -81,7 +81,7 @@ export function BackupPanel() {
 
   const shownDir = dir || fallbackDir || "";
   const lastText = last
-    ? `Последний — ${new Date(Number(last)).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}`
+    ? `Последний удачный — ${new Date(Number(last)).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}`
     : "Ещё не делался";
 
   async function pickDir() {
@@ -187,7 +187,7 @@ export function BackupPanel() {
       <ConfirmDialog
         open={pendingRestore !== null}
         title="Восстановить из бэкапа?"
-        message="Текущие события, отметки, люди и фото будут заменены содержимым архива. Действие необратимо, приложение перезапустится."
+        message="Текущие события, отметки, люди и фото будут заменены содержимым архива, приложение перезапустится. Прежние база и фото останутся в папке данных."
         confirmLabel="Восстановить"
         onConfirm={doRestore}
         onClose={() => setPendingRestore(null)}
