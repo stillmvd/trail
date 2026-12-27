@@ -16,7 +16,7 @@ export function LayerToggle() {
 
   return (
     <div
-      className="absolute bottom-6 left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full bg-surface-2 p-1.5"
+      className="absolute bottom-6 left-1/2 z-30 plate-float flex h-11 -translate-x-1/2 gap-0.5 rounded-full p-1"
       onPointerDown={(e) => e.stopPropagation()}
       onPointerUp={(e) => e.stopPropagation()}
     >
@@ -28,14 +28,14 @@ export function LayerToggle() {
             type="button"
             aria-pressed={active}
             onClick={() => timelineLayerStore.set(value)}
-            className={`relative flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-medium transition-colors duration-150 ease-[var(--rg-ease)] active:scale-[0.96] ${
+            className={`relative flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150 ease-[var(--rg-ease)] active:scale-[0.96] ${
               active ? "text-accent-ink" : "text-muted hover:text-app-text"
             }`}
           >
             {active && (
               <motion.span
                 layoutId="tl-layer-pill"
-                className="absolute inset-0 rounded-full bg-surface-3"
+                className="absolute inset-0 rounded-full bg-surface-active"
                 transition={PILL_SPRING}
               />
             )}

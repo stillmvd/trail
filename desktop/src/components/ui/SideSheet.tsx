@@ -55,13 +55,11 @@ export function SideSheet({
   open,
   onClose,
   title,
-  glass,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
-  glass?: boolean;
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -96,7 +94,7 @@ export function SideSheet({
       {open && (
         <>
           <motion.div
-            className={`fixed inset-0 z-[80] transition-[background-color] duration-200 ${glass ? "bg-black/[0.28]" : "bg-[var(--rg-scrim)]"}`}
+            className="fixed inset-0 z-[80] bg-[var(--rg-scrim)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -107,7 +105,7 @@ export function SideSheet({
             ref={panel}
             role="dialog"
             aria-modal="true"
-            className={`fixed z-[81] flex flex-col rounded-4xl text-app-text ${glass ? "sheet-glass" : "bg-surface-1 shadow-2xl"}`}
+            className="sheet-glass fixed z-[81] flex flex-col rounded-4xl text-app-text"
             style={{ width: WIDTH, top: INSET, right: INSET, bottom: INSET }}
             initial={{ x: SHEET_SPACE }}
             animate={{ x: 0 }}
@@ -122,7 +120,7 @@ export function SideSheet({
                 type="button"
                 aria-label="Закрыть"
                 onClick={onClose}
-                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-app-text/[0.09] text-app-text transition-[background-color,scale] duration-150 ease-[var(--rg-ease)] hover:bg-app-text/[0.16] active:scale-[0.96]"
+                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-surface-2 text-app-text transition-[background-color,scale] duration-150 ease-[var(--rg-ease)] hover:bg-surface-3 active:scale-[0.96]"
               >
                 <X size={20} strokeWidth={1.75} />
               </button>

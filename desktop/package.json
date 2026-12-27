@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "check": "tsc --noEmit && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml",
-    "test": "node -e \"import('vite').then((v) => v.runnerImport('./src/lib/duration.check.ts'))\"",
+    "test": "node -e \"import('vite').then((v) => Promise.all(['./src/lib/duration.check.ts', './src/components/gallery/weeks.check.ts'].map((f) => v.runnerImport(f))))\"",
     "release": "ship release",
     "ship": "ship"
   },

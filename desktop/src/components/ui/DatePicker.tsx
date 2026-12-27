@@ -66,7 +66,7 @@ function CalCaption({ calendarMonth, minDate, maxDate }: MonthCaptionProps & { m
         </button>
       </div>
       {yearsOpen && (
-        <div className="absolute inset-0 z-10 grid grid-cols-4 content-start gap-1 overflow-y-auto rounded-4xl bg-surface-2 p-3.5">
+        <div className="absolute inset-0 z-10 grid grid-cols-4 content-start gap-1 overflow-y-auto rounded-4xl bg-[var(--ds-surface-2)] p-3.5">
           {years.map((y) => (
             <button
               key={y}
@@ -275,7 +275,7 @@ export function DatePicker({
         )}
         {open && (
           <div
-            className={`tl-calendar absolute z-50 mt-2 w-[310px] rounded-4xl bg-surface-2 p-3.5 shadow-lg ${
+            className={`tl-calendar absolute z-50 mt-2 w-[310px] sheet-glass rounded-4xl p-3.5 ${
               align === "end" ? "right-0" : "left-0"
             }`}
           >

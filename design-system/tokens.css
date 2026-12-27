@@ -54,10 +54,18 @@
   --ds-surface-3: oklch(34% 0 0); /* #373737 — hover, raised */
   --ds-surface-inverse: oklch(95.5% 0 0); /* #F0F0F0 — inverted panels */
 
+  /* ---- Glass ----------------------------------------------------------- */
+  --ds-plate: rgb(255 255 255 / 8%);
+  --ds-plate-hi: rgb(255 255 255 / 13%);
+  --ds-plate-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), inset 0 0 0 1px rgb(255 255 255 / 5%);
+  --ds-tile: rgb(255 255 255 / 9%);
+  --ds-tile-hover: rgb(255 255 255 / 14%);
+  --ds-tile-on: rgb(255 255 255 / 20%);
+
   /* ---- Text ------------------------------------------------------------ */
   --ds-text: oklch(100% 0 0);
   --ds-text-secondary: oklch(80% 0 0);
-  --ds-text-muted: oklch(65% 0 0);
+  --ds-text-muted: rgb(255 255 255 / 66%);
   --ds-text-faint: oklch(50% 0 0);
   --ds-text-inverse: oklch(0% 0 0);
 
@@ -161,10 +169,16 @@
   --ds-surface-2: oklch(93% 0 0);
   --ds-surface-3: oklch(88% 0 0);
   --ds-surface-inverse: oklch(19% 0 0);
+  --ds-plate: rgb(255 255 255 / 58%);
+  --ds-plate-hi: rgb(255 255 255 / 82%);
+  --ds-plate-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(0 0 0 / 5%), 0 6px 18px rgb(0 0 0 / 5%);
+  --ds-tile: rgb(0 0 0 / 6%);
+  --ds-tile-hover: rgb(0 0 0 / 10%);
+  --ds-tile-on: rgb(0 0 0 / 14%);
 
   --ds-text: oklch(0% 0 0);
   --ds-text-secondary: oklch(32% 0 0);
-  --ds-text-muted: oklch(45% 0 0);
+  --ds-text-muted: rgb(0 0 0 / 66%);
   --ds-text-faint: oklch(60% 0 0);
   --ds-text-inverse: oklch(100% 0 0);
 
@@ -190,10 +204,16 @@
     --ds-surface-2: oklch(93% 0 0);
     --ds-surface-3: oklch(88% 0 0);
     --ds-surface-inverse: oklch(19% 0 0);
+    --ds-plate: rgb(255 255 255 / 58%);
+    --ds-plate-hi: rgb(255 255 255 / 82%);
+    --ds-plate-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(0 0 0 / 5%), 0 6px 18px rgb(0 0 0 / 5%);
+    --ds-tile: rgb(0 0 0 / 6%);
+    --ds-tile-hover: rgb(0 0 0 / 10%);
+    --ds-tile-on: rgb(0 0 0 / 14%);
 
     --ds-text: oklch(0% 0 0);
     --ds-text-secondary: oklch(32% 0 0);
-    --ds-text-muted: oklch(45% 0 0);
+    --ds-text-muted: rgb(0 0 0 / 66%);
     --ds-text-faint: oklch(60% 0 0);
     --ds-text-inverse: oklch(100% 0 0);
 

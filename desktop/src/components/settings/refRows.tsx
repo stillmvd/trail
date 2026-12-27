@@ -1,4 +1,4 @@
-import { createElement, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { createElement, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Reorder, useDragControls } from "motion/react";
 import { ChevronRight, GripVertical, Plus } from "lucide-react";
 import { resolveIcon } from "@/lib/icons";
@@ -12,7 +12,8 @@ export function RefDot({ icon, color, size = 36 }: { icon: string; color: string
       {createElement(resolveIcon(icon), {
         size: size >= 48 ? 20 : 16,
         strokeWidth: 1.75,
-        style: { color },
+        className: "text-tint",
+        style: { "--tint": color } as CSSProperties,
       })}
     </span>
   );
@@ -48,6 +49,7 @@ export function RefRow({
   onDrop?: () => void;
 }) {
   const controls = useDragControls();
+  const [dragging, setDragging] = useState(false);
 
   const row = (
     <div
@@ -97,9 +99,13 @@ export function RefRow({
       value={item.id}
       dragListener={false}
       dragControls={controls}
-      onDragEnd={onDrop}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => {
+        setDragging(false);
+        onDrop?.();
+      }}
       whileDrag={{ zIndex: 1 }}
-      className="relative rounded-full bg-surface-1"
+      className={`relative rounded-full ${dragging ? "bg-surface-1" : ""}`}
     >
       {row}
     </Reorder.Item>

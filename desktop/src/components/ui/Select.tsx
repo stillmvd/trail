@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, Check } from "lucide-react";
 import { resolveIconOrNull } from "@/lib/icons";
 import { useBack } from "@/lib/back";
@@ -12,7 +12,12 @@ export type SelectOption = {
 
 function OptionIcon({ opt }: { opt: SelectOption }) {
   const Icon = resolveIconOrNull(opt.icon);
-  if (Icon) return createElement(Icon, { size: 15, style: { color: opt.color ?? undefined } });
+  if (Icon)
+    return createElement(Icon, {
+      size: 15,
+      className: opt.color ? "text-tint" : undefined,
+      style: { "--tint": opt.color } as CSSProperties,
+    });
   if (opt.color)
     return <span className="h-2.5 w-2.5 rounded-full" style={{ background: opt.color }} />;
   return null;
@@ -89,7 +94,7 @@ export function Select({
         {open && (
           <div
             ref={listRef}
-            className="absolute z-50 mt-1.5 max-h-64 w-full overflow-y-auto rounded-3xl bg-surface-2 p-1.5 shadow-lg"
+            className="absolute z-50 mt-1.5 max-h-64 w-full sheet-glass overflow-y-auto rounded-3xl p-1.5"
           >
             {options.map((opt) => (
               <button

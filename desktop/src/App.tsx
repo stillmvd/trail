@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { MotionConfig } from "motion/react";
+import { Backdrop } from "./components/Backdrop";
 import { Titlebar } from "./components/Titlebar";
 import { NavigationRail } from "./components/nav/NavigationRail";
 import { ToastProvider } from "./components/ui/Toast";
@@ -33,6 +34,8 @@ const PAGES: Record<ViewMode, ComponentType> = {
   settings: SettingsPage,
 };
 
+const INSET: Partial<Record<ViewMode, string>> = { timeline: "", settings: "pl-61" };
+
 const Agentation = import.meta.env.DEV
   ? lazy(() => import("agentation").then((m) => ({ default: m.Agentation })))
   : null;
@@ -52,11 +55,12 @@ export default function App() {
       <ToastProvider>
         <EventsProvider>
           <PeopleProvider>
-            <div className="flex h-screen flex-col bg-surface-0 text-app-text">
+            <div className="relative isolate flex h-screen flex-col overflow-hidden text-app-text">
+              <Backdrop />
               <Titlebar />
-              <div className="flex min-h-0 flex-1">
+              <div className="relative min-h-0 flex-1">
                 <NavigationRail />
-                <main className="min-h-0 flex-1 overflow-hidden">
+                <main className={`h-full overflow-hidden ${INSET[mode] ?? "pl-22"}`}>
                   <Page />
                 </main>
               </div>

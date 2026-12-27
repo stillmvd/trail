@@ -5,7 +5,6 @@ export type SignificanceMeta = {
   label: string;
   color: string;
   onColor: string;
-  dotRadius: number;
   hollow: boolean;
   minLodRank: 0 | 1 | 2;
 };
@@ -16,7 +15,6 @@ export const SIGNIFICANCE: Record<Significance, SignificanceMeta> = {
     label: "Обычное",
     color: "var(--rg-sig-1)",
     onColor: "var(--rg-sig-1-on)",
-    dotRadius: 5,
     hollow: true,
     minLodRank: 2,
   },
@@ -25,7 +23,6 @@ export const SIGNIFICANCE: Record<Significance, SignificanceMeta> = {
     label: "Важное",
     color: "var(--rg-sig-2)",
     onColor: "var(--rg-sig-2-on)",
-    dotRadius: 8,
     hollow: false,
     minLodRank: 1,
   },
@@ -34,7 +31,6 @@ export const SIGNIFICANCE: Record<Significance, SignificanceMeta> = {
     label: "Главное",
     color: "var(--rg-sig-3)",
     onColor: "var(--rg-sig-3-on)",
-    dotRadius: 12,
     hollow: false,
     minLodRank: 0,
   },

@@ -2,16 +2,20 @@ import { eventSurface } from "@/components/events/useEventSurface";
 import { createElement, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { Viewport } from "@/lib/projection";
-import { eventAccent } from "@/lib/accent";
+import { formatRu } from "@/lib/dates";
+import { beadHalo, eventAccent } from "@/lib/accent";
 import { resolveIconOrNull } from "@/lib/icons";
-import { isFuture } from "@/lib/duration";
 import { isPeriod } from "@/lib/timelineLayer";
 import { EMPTY_FILTER, isFilterActive, matchesFilter, type EventFilter } from "@/lib/filter";
 import { planPeriods, layoutPeriods, barOffsetY, type PeriodBar } from "./periods";
+import { CARD_MIN_X, CARD_WIDTH, RAIL_PX, cardFits, placeCards } from "./cards";
+import { PinCard } from "./PinCard";
 import { EventTooltip, type TooltipAnchor } from "./EventTooltip";
 import type { TimelineEvent } from "@/db/queries/events";
 
 const AXIS_PADDING_PX = 64;
+const EDGE_PX = 110;
+const STEM_PX = 24;
 const LABEL_MIN_HEIGHT = 11;
 const LABEL_MIN_WIDTH = 70;
 const ICON_MIN_WIDTH = 96;
@@ -47,10 +51,24 @@ export function PeriodLayer({
     [events, filter, filterOn],
   );
 
-  const { bars, barHeight, step } = useMemo(
-    () => layoutPeriods(plan, viewport, width, Math.max(0, axisY - AXIS_PADDING_PX)),
-    [plan, viewport, width, axisY],
+  const { bars: all, barHeight, step, halo } = useMemo(
+    () => layoutPeriods(plan, viewport, Math.max(0, axisY - AXIS_PADDING_PX)),
+    [plan, viewport, axisY],
   );
+  const bars = all.filter((b) => b.x2 >= -EDGE_PX && b.x1 <= width + EDGE_PX);
+
+  const items = all.flatMap((bar) => {
+    if (!bar.ev.cover) return [];
+    const x = (bar.x1 + bar.x2) / 2;
+    const outer = all
+      .filter((b) => b.side === bar.side && b.x1 < x + CARD_WIDTH / 2 && b.x2 > x - CARD_WIDTH / 2)
+      .reduce((a, b) => (b.depth > a.depth ? b : a), bar);
+    return [{ bar, x, photo: bar.ev, offset: Math.abs(barOffsetY(outer, step)) + barHeight / 2 + halo + STEM_PX }];
+  });
+  const cards = [...placeCards(items, ({ bar, offset }) => (cardFits(bar.side, offset, axisY) ? [bar.side] : [])).keys()].filter(
+    ({ x }) => x >= CARD_MIN_X && x <= width + EDGE_PX,
+  );
+  const pinned = new Set(cards.map((c) => c.bar.ev.id));
 
   const emptyHint = useMemo<string | null>(() => {
     if (width <= 0 || bars.length > 0) return null;
@@ -63,10 +81,10 @@ export function PeriodLayer({
   const fontSize = clamp(Math.round(barHeight * 0.6), 10, 14);
   const iconSize = clamp(Math.round(barHeight * 0.7), 10, 16);
 
-  const tooltipAnchor: TooltipAnchor | null = hovered
+  const tooltipAnchor: TooltipAnchor | null = hovered && !pinned.has(hovered.ev.id)
     ? {
         x: Math.min(Math.max((hovered.x1 + hovered.x2) / 2, 8), Math.max(8, width - 8)),
-        y: axisY + barOffsetY(hovered, step) - barHeight / 2 - 10,
+        y: axisY + barOffsetY(hovered, step) - barHeight / 2 - halo - 8,
         events: [hovered.ev],
       }
     : null;
@@ -80,12 +98,27 @@ export function PeriodLayer({
       transition={SPRING}
     >
       <AnimatePresence initial={false}>
+        {cards.map(({ bar, x, offset }) => (
+          <PinCard
+            key={bar.ev.id}
+            event={bar.ev}
+            date={`${formatRu(bar.ev.date, "d MMMM")} – ${formatRu(bar.ev.end_date!, "d MMMM")}`}
+            x={x}
+            axisY={axisY}
+            side={bar.side}
+            from={Math.abs(barOffsetY(bar, step)) + barHeight / 2}
+            offset={offset}
+            onOpen={(ev) => onEventClick?.(ev)}
+          />
+        ))}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
         {bars.map((bar) => {
           const { fill: color, onFill } = eventAccent(bar.ev);
-          const future = isFuture(bar.ev.date);
           const barWidth = bar.x2 - bar.x1;
           const offsetY = barOffsetY(bar, step);
-          const showLabel = barHeight >= LABEL_MIN_HEIGHT && barWidth >= LABEL_MIN_WIDTH;
+          const showLabel = !pinned.has(bar.ev.id) && barHeight >= LABEL_MIN_HEIGHT && barWidth >= LABEL_MIN_WIDTH;
           const Icon = resolveIconOrNull(bar.ev.category_icon);
           const showIcon = showLabel && barWidth >= ICON_MIN_WIDTH && Icon != null;
 
@@ -99,15 +132,13 @@ export function PeriodLayer({
                 width: barWidth,
                 height: barHeight,
                 originX: 0,
-                background: future
-                  ? `color-mix(in srgb, ${color} 22%, var(--rg-bg))`
-                  : color,
-                border: future ? `1.5px dashed ${color}` : undefined,
-                color: future ? color : onFill,
+                background: color,
+                color: onFill,
+                boxShadow: beadHalo(color, halo),
               }}
               initial={{ opacity: 0, scaleX: 0.35, y: -barHeight / 2 }}
               animate={{
-                opacity: future ? 0.85 : 1,
+                opacity: 1,
                 scaleX: 1,
                 y: offsetY - barHeight / 2,
               }}
@@ -123,7 +154,7 @@ export function PeriodLayer({
               {showLabel && (
                 <span
                   className="flex min-w-0 items-center gap-1.5 px-2.5 font-medium leading-none"
-                  style={{ fontSize }}
+                  style={{ fontSize, marginLeft: clamp(RAIL_PX - bar.x1, 0, barWidth - LABEL_MIN_WIDTH) }}
                 >
                   {showIcon &&
                     Icon &&
@@ -164,7 +195,7 @@ export function PeriodLayer({
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.25 }}
             className="pointer-events-none absolute left-1/2 max-w-sm -translate-x-1/2 px-4 text-center text-sm text-muted"
-            style={{ top: axisY + 36 }}
+            style={{ top: axisY + 80 }}
           >
             {emptyHint}
           </motion.div>

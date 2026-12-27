@@ -85,7 +85,7 @@ function AppList({ mode }: { mode: ViewMode }) {
       initial="hidden"
       animate="show"
       exit="hide"
-      className="absolute inset-x-0 top-0 flex flex-col gap-1.5 px-3.5"
+      className="absolute inset-x-0 top-0 flex flex-col gap-1.5 px-2.5"
     >
       {DESTINATIONS.map(({ value, label, icon: Icon }) => {
         const active = mode === value;
@@ -121,7 +121,7 @@ function SettingsList() {
       initial="hidden"
       animate="show"
       exit="hide"
-      className="absolute inset-x-0 top-0 flex flex-col gap-1.5 px-3.5"
+      className="absolute inset-x-0 top-0 flex flex-col gap-1.5 px-2.5"
     >
       <motion.button
         variants={setItem}
@@ -196,9 +196,9 @@ export function NavigationRail() {
     <motion.nav
       aria-label="Основная навигация"
       initial={false}
-      animate={{ width: inSettings ? 232 : 72 }}
+      animate={{ width: inSettings ? 220 : 64 }}
       transition={WIDTH}
-      className="flex h-full shrink-0 flex-col overflow-hidden border-r border-line bg-surface-0 py-5"
+      className="plate-float absolute bottom-3 left-3 top-2 z-10 flex flex-col overflow-hidden rounded-4xl py-2.5"
     >
       <div className="relative min-h-0 flex-1">
         <AnimatePresence initial={false}>
@@ -219,7 +219,7 @@ export function NavigationRail() {
               initial="hidden"
               animate="show"
               exit="hide"
-              className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-3.5"
+              className="absolute inset-x-0 bottom-0 flex flex-col gap-1.5 px-2.5"
             >
               <motion.button
                 variants={appItem}

@@ -6,8 +6,8 @@ import { EventLayer } from "./EventLayer";
 import { PeriodLayer } from "./PeriodLayer";
 import { LayerToggle } from "./LayerToggle";
 import { TimelineControls } from "./TimelineControls";
-import { useViewport } from "./useViewport";
-import { xToMs } from "@/lib/projection";
+import { PX_PER_DAY_MAX, useViewport } from "./useViewport";
+import { MS_PER_DAY, xToMs } from "@/lib/projection";
 import { msToISO, isoToMs } from "@/lib/dates";
 import { timelineLayerStore, isPeriod } from "@/lib/timelineLayer";
 import { TIMELINE_MIN_DATE, TIMELINE_MAX_DATE } from "@/lib/constants";
@@ -40,11 +40,20 @@ export function TimelineStage({
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const layer = timelineLayerStore.use();
-  const { viewport, lod, zoomAt, zoomStep, panByPixels, centerToday, centerToMs } = useViewport(
+  const { viewport, lod, zoomAt, zoomStep, panByPixels, setAnchored, centerToday, centerToMs } = useViewport(
     size.width,
   );
 
   const handleEventClick = (event: TimelineEvent) => onEventOpen(event);
+
+  const handleClusterClick = (cluster: TimelineEvent[]) => {
+    const first = cluster[0].date;
+    const from = isoToMs(first);
+    const span = isoToMs(cluster[cluster.length - 1].date) - from;
+    if (span === 0) return onMarkOpen(first);
+    const pxPerDay = Math.min(PX_PER_DAY_MAX, size.width / 2 / (span / MS_PER_DAY));
+    setAnchored(from + (span + MS_PER_DAY) / 2, size.width / 2, pxPerDay);
+  };
 
   useEffect(() => {
     const el = containerRef.current;
@@ -140,7 +149,7 @@ export function TimelineStage({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     e.currentTarget.style.cursor = "grab";
-    if (wasDragging || size.width <= 0) return;
+    if (wasDragging || size.width <= 0 || (e.target as Element).closest("[data-event-id]")) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
     const offsetX = e.clientX - rect.left;
@@ -180,6 +189,7 @@ export function TimelineStage({
             filter={filter}
             highlightId={focus?.event.id ?? null}
             onEventClick={handleEventClick}
+            onClusterClick={handleClusterClick}
             onMarkOpen={onMarkOpen}
             onMarkMenu={onMarkMenu}
           />
@@ -196,12 +206,9 @@ export function TimelineStage({
           />
         )}
       </AnimatePresence>
-      <StickyContext viewport={viewport} width={size.width} height={size.height} lod={lod} />
+      <StickyContext viewport={viewport} width={size.width} lod={lod} containerRef={containerRef} />
       <LayerToggle />
       <TimelineControls
-        viewport={viewport}
-        lod={lod}
-        containerRef={containerRef}
         onZoomIn={() => zoomStep(1)}
         onZoomOut={() => zoomStep(-1)}
         onToday={centerToday}

@@ -23,10 +23,11 @@ export function TextPair({
   autoFocus?: boolean;
 }) {
   const field =
-    "block w-full resize-none bg-surface-2 text-app-text outline-none transition-[box-shadow] duration-150 ease-[var(--rg-ease)] field-sizing-content placeholder:font-normal placeholder:text-muted";
+    "block w-full resize-none bg-transparent text-app-text outline-none transition-[box-shadow] duration-150 ease-[var(--rg-ease)] field-sizing-content placeholder:font-normal placeholder:text-muted";
 
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="flex flex-col">
+      <div className="flex flex-col rounded-3xl bg-surface-2">
       <div className="relative">
         <textarea
           rows={1}
@@ -41,7 +42,7 @@ export function TextPair({
           placeholder={titlePlaceholder}
           aria-label={titlePlaceholder}
           aria-invalid={Boolean(titleError)}
-          className={`${field} rounded-t-3xl rounded-b-xs py-3.5 pl-4 text-[15px] font-semibold leading-snug ${
+          className={`${field} rounded-t-3xl py-3.5 pl-4 text-[15px] font-bold leading-snug ${
             action ? "pr-12" : "pr-4"
           } ${titleError ? "shadow-[inset_0_0_0_1.5px_var(--ds-danger)]" : ""}`}
         />
@@ -64,8 +65,9 @@ export function TextPair({
         onChange={(e) => onNoteChange(e.target.value)}
         placeholder={notePlaceholder}
         aria-label={notePlaceholder}
-        className={`${field} max-h-60 min-h-[76px] rounded-t-xs rounded-b-3xl px-4 py-3 text-sm`}
+        className={`${field} max-h-60 min-h-[72px] border-t border-line px-4 py-3 text-[15px]`}
       />
+      </div>
       {titleError && <span className="mt-1 text-xs text-rust">{titleError}</span>}
     </div>
   );

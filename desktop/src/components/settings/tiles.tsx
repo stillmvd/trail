@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 
 const LIST =
-  "flex flex-col rounded-4xl bg-surface-1 p-1.5 [&>*+*]:before:pointer-events-none [&>*+*]:before:absolute [&>*+*]:before:left-[68px] [&>*+*]:before:right-4 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-line [&>*+*]:before:transition-opacity [&>*+*]:before:content-[''] [&>[data-hover]:hover+*]:before:opacity-0 [&>*+[data-hover]:hover]:before:opacity-0 [&>[data-selected]+*]:before:opacity-0 [&>*+[data-selected]]:before:opacity-0";
+  "flex flex-col rounded-4xl bg-plate p-1.5 shadow-plate [&>*+*]:before:pointer-events-none [&>*+*]:before:absolute [&>*+*]:before:left-[68px] [&>*+*]:before:right-4 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-line [&>*+*]:before:transition-opacity [&>*+*]:before:content-[''] [&>[data-hover]:hover+*]:before:opacity-0 [&>*+[data-hover]:hover]:before:opacity-0 [&>[data-selected]+*]:before:opacity-0 [&>*+[data-selected]]:before:opacity-0";
 
 export function RowList({ title, still, children }: { title?: string; still?: boolean; children: ReactNode }) {
   const Section = still ? "section" : motion.section;

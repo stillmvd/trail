@@ -1,12 +1,17 @@
 import { FRAGMENT, VERTEX } from "./shader";
 import { GLASS_KINDS, type GlassHover, type GlassKind } from "./settings";
 
-export type GlassShape = "card" | "photo";
-
-const SHAPES = {
-  card: { rim: 8, outerR: 30, innerR: 22, bend: 15 },
-  photo: { rim: 13, outerR: 28, innerR: 17, bend: 17 },
+export const SHAPES = {
+  card: { rim: 8, outerR: 30, innerR: 22, bend: 15, plate: true },
+  tile: { rim: 7, outerR: 26, innerR: 19, bend: 13, plate: true },
+  pin: { rim: 5, outerR: 20, innerR: 15, bend: 9, plate: true },
+  day: { rim: 4, outerR: 16, innerR: 12, bend: 7, plate: true },
+  photo: { rim: 13, outerR: 28, innerR: 17, bend: 17, plate: false },
+  thumb: { rim: 4, outerR: 16, innerR: 12, bend: 7, plate: false },
 };
+export type GlassShape = keyof typeof SHAPES;
+
+const NEAR = "400px";
 const MAX_SIDE = 1280;
 const IDLE_SOURCES = 16;
 
@@ -131,6 +136,18 @@ function tinted(color: string) {
   return c;
 }
 
+const waiting: (() => void)[] = [];
+
+function serve() {
+  waiting.pop()?.();
+  if (waiting.length) requestAnimationFrame(serve);
+}
+
+const nextTurn = () =>
+  new Promise<void>((go) => {
+    if (waiting.push(go) === 1) requestAnimationFrame(serve);
+  });
+
 async function load(gl: WebGL2RenderingContext, from: HTMLImageElement | string): Promise<Source> {
   let image: HTMLCanvasElement | ImageBitmap;
   if (typeof from === "string") image = tinted(from);
@@ -145,6 +162,7 @@ async function load(gl: WebGL2RenderingContext, from: HTMLImageElement | string)
       resizeQuality: "high",
     });
   }
+  await nextTurn();
   const { width: w, height: h } = image;
   const small = document.createElement("canvas");
   small.width = 120;
@@ -216,6 +234,7 @@ function release(gl: WebGL2RenderingContext, key: string) {
 export type GlassOptions = {
   host: HTMLElement;
   body: HTMLElement;
+  slot: HTMLElement;
   canvas: HTMLCanvasElement;
   shape: GlassShape;
   kind: GlassKind;
@@ -230,6 +249,7 @@ type Pane = GlassOptions & {
   w: number;
   h: number;
   px: number;
+  near: boolean;
   on: boolean;
   lift: number;
   time: number;
@@ -261,10 +281,8 @@ function draw(p: Pane) {
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, source.soft);
 
-  const { rim, outerR, innerR, bend } = SHAPES[p.shape];
-  const plate = p.shape === "card";
-  const width = p.w - rim * 2;
-  const inner: Rect = [rim, rim, width, plate ? width * 0.75 : p.h - rim * 2];
+  const { rim, outerR, innerR, bend, plate } = SHAPES[p.shape];
+  const inner: Rect = [rim, rim, p.w - rim * 2, plate ? p.slot.offsetHeight : p.h - rim * 2];
   const below = inner[1] + inner[3];
   const frame = inner[2] / inner[3];
   const own = source.w / source.h;
@@ -307,7 +325,7 @@ function draw(p: Pane) {
 
 async function refresh(p: Pane) {
   const c = context();
-  if (!c?.ready) return;
+  if (!c?.ready || !p.near || !p.w) return;
   const { image } = p;
   if (image && !(image.complete && image.naturalWidth)) return;
   const key = image ? image.currentSrc : p.color;
@@ -330,6 +348,25 @@ async function refresh(p: Pane) {
     delete p.host.dataset.glass;
   }
 }
+
+function park(p: Pane) {
+  if (p.key !== null) release(context()!.gl, p.key);
+  p.key = null;
+  p.source = null;
+}
+
+const sight = new IntersectionObserver(
+  (entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const p = [...panes].find((pane) => pane.canvas === target);
+      if (!p) continue;
+      p.near = isIntersecting;
+      if (isIntersecting) void refresh(p);
+      else park(p);
+    }
+  },
+  { rootMargin: NEAR, scrollMargin: NEAR },
+);
 
 function settle(p: Pane, dt: number) {
   const ease = 1 - Math.exp(-dt * 8);
@@ -385,7 +422,7 @@ new MutationObserver(() => panes.forEach(draw)).observe(document.documentElement
 });
 
 export function mountGlass(options: GlassOptions): () => void {
-  const { host, body, canvas } = options;
+  const { host, body, slot, canvas } = options;
   const c = context();
   if (!c) return () => {};
   const p: Pane = {
@@ -396,6 +433,7 @@ export function mountGlass(options: GlassOptions): () => void {
     w: 0,
     h: 0,
     px: 1,
+    near: false,
     on: false,
     lift: 0,
     time: 3,
@@ -432,7 +470,9 @@ export function mountGlass(options: GlassOptions): () => void {
     { signal },
   );
 
-  const size = new ResizeObserver(([entry]) => {
+  const size = new ResizeObserver((entries) => {
+    const entry = entries.find((e) => e.target === canvas);
+    if (!entry) return draw(p);
     const dots = entry.devicePixelContentBoxSize[0];
     if (!dots.inlineSize || !dots.blockSize) return;
     p.w = entry.contentRect.width;
@@ -445,10 +485,13 @@ export function mountGlass(options: GlassOptions): () => void {
     void refresh(p);
   });
   size.observe(canvas, { box: "device-pixel-content-box" });
+  size.observe(slot);
+  sight.observe(canvas);
 
   return () => {
     stop.abort();
     size.disconnect();
+    sight.unobserve(canvas);
     panes.delete(p);
     live.delete(p);
     body.style.transform = "";

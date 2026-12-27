@@ -17,6 +17,7 @@ export function pluralRu(n: number, [one, few, many]: PluralForms): string {
 }
 
 export const unit = (n: number, forms: PluralForms) => `${n} ${pluralRu(n, forms)}`;
+export const eventsWord = (n: number) => unit(n, ["событие", "события", "событий"]);
 
 export function isFuture(dateISO: string): boolean {
   return dateISO > todayISO();

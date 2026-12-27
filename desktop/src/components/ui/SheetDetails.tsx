@@ -25,7 +25,7 @@ export function SheetDetails({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const picture = <Glass shape="photo" photo={photo} color={color} icon={icon} />;
+  const picture = <Glass shape="photo" photo={photo} full color={color} icon={icon} slot="aspect-video" />;
 
   return (
     <div className="flex min-h-full flex-col gap-4">
@@ -49,7 +49,7 @@ export function SheetDetails({
         {facts.map(([label, value, mark]) => (
           <div
             key={label}
-            className={`relative flex min-w-0 flex-col justify-center gap-px rounded-3xl bg-app-text/[0.09] py-2.5 pr-4 text-[15px] leading-[1.35] ${mark ? "pl-14" : "pl-4"}`}
+            className={`relative flex min-w-0 flex-col justify-center gap-px rounded-3xl bg-surface-2 py-2.5 pr-4 text-[15px] leading-[1.35] ${mark ? "pl-14" : "pl-4"}`}
             style={mark?.tint ? { background: `color-mix(in oklch, ${mark.tint} 26%, transparent)` } : undefined}
           >
             <dt className="font-bold">{label}</dt>
@@ -67,13 +67,12 @@ export function SheetDetails({
       {note && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{note}</p>}
       <div className="mt-auto flex items-center justify-between gap-2">
         <Button
-          variant="glass"
-          style={{ color: "color-mix(in oklch, var(--rg-rust), var(--rg-text) 30%)" }}
+          variant="danger"
           onClick={onDelete}
         >
           Удалить
         </Button>
-        <Button variant="glass" onClick={onEdit}>
+        <Button variant="secondary" onClick={onEdit}>
           Изменить
         </Button>
       </div>

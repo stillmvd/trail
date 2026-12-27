@@ -53,11 +53,12 @@ export function SheetPanel({
   }, []);
 
   useEffect(() => {
+    if (!present) return;
     const host = ref.current?.parentElement;
     const behind = [...(host?.parentElement?.children ?? [])].filter((el) => el !== host) as HTMLElement[];
     behind.forEach((el) => (el.inert = true));
     return () => behind.forEach((el) => (el.inert = false));
-  }, []);
+  }, [present]);
 
   return (
     <motion.div
@@ -65,7 +66,7 @@ export function SheetPanel({
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="pointer-events-auto absolute inset-0 flex flex-col bg-surface-1"
+      className="pointer-events-auto absolute inset-0 flex flex-col"
       initial={{ opacity: 0, x: 28 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 28 }}

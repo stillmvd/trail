@@ -12,7 +12,7 @@ interface SignificanceIconProps {
 
 // Нарастающая метафора важности: 1 — контур звезды, 2 — залитая, 3 — залитая с искрой.
 export function SignificanceIcon({ level, size = 16 }: SignificanceIconProps) {
-  const color = getSignificanceMeta(level).color;
+  const color = level === 3 ? "var(--ds-accent-ink)" : getSignificanceMeta(level).color;
   const common = {
     width: size,
     height: size,

@@ -1,4 +1,5 @@
 import { ImageIcon } from "lucide-react";
+import { EventMeta } from "@/components/events/EventMeta";
 import { eventSurface } from "@/components/events/useEventSurface";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PLAIN_COLOR } from "@/components/ui/Glass";
@@ -22,21 +23,7 @@ export function TrackingCard({
       photo={event.cover}
       color={event.category_color ?? PLAIN_COLOR}
       icon={resolveIconOrNull(event.category_icon) ?? ImageIcon}
-      meta={
-        <>
-          <span className="whitespace-nowrap">{formatFullRu(event.date)}</span>
-          {event.category_name && (
-            <span className="flex min-w-0 items-center gap-1.5">
-              <span
-                aria-hidden
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ background: event.category_color ?? PLAIN_COLOR }}
-              />
-              <span className="truncate">{event.category_name}</span>
-            </span>
-          )}
-        </>
-      }
+      meta={<EventMeta event={event} date={formatFullRu(event.date)} />}
       term={dateTerm(event.date)}
       accent={highlight}
       onClick={() => onClick(event)}

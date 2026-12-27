@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, type Variants } from "motion/react";
 import { AlertCircle, Check, Info, Plus, X } from "lucide-react";
 import { SHEET_SPACE, useAnySheetOpen } from "./SideSheet";
-import { FAB_SIZE, useCornerFab } from "./cornerFab";
+import { FAB_BOTTOM, FAB_SIZE, fabCoveredStore, useCornerFab } from "./cornerFab";
 
 type ToastType = "success" | "error" | "info";
 
@@ -38,16 +38,10 @@ const MOVE = { type: "spring" as const, duration: 0.3, bounce: 0 };
 const SLIDE = { type: "spring" as const, duration: 0.45, bounce: 0 };
 const TUCK = { type: "spring" as const, duration: 0.32, bounce: 0 };
 
-const head: Variants = {
-  hidden: (fromFab: boolean) => (fromFab ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }),
-  show: { opacity: 1, scale: 1, transition: MOVE },
-  gone: (fromFab: boolean) =>
-    fromFab ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8, transition: { ...MOVE, delay: 0.16 } },
-};
-const body: Variants = {
-  hidden: (fromFab: boolean) => ({ x: "100%", opacity: fromFab ? 1 : 0 }),
-  show: { x: 0, opacity: 1, transition: SLIDE },
-  gone: (fromFab: boolean) => ({ x: "100%", opacity: fromFab ? 1 : 0, transition: TUCK }),
+const pill: Variants = {
+  hidden: (fromFab: boolean) => ({ width: FAB_SIZE, opacity: fromFab ? 1 : 0 }),
+  show: { width: "auto", opacity: 1, transition: SLIDE },
+  gone: (fromFab: boolean) => ({ width: FAB_SIZE, opacity: fromFab ? 1 : 0, transition: TUCK }),
 };
 const text: Variants = {
   hidden: { opacity: 0 },
@@ -69,22 +63,17 @@ const check: Variants = {
 function SuccessPill({ message, fromFab }: { message: string; fromFab: boolean }) {
   return (
     <motion.div
+      variants={pill}
       custom={fromFab}
       initial="hidden"
       animate="show"
       exit="gone"
-      className="absolute bottom-0 right-0 flex h-14 overflow-hidden rounded-full text-ink"
+      className="plate-fab absolute bottom-0 right-0 flex h-14 items-center justify-end overflow-hidden rounded-full text-app-text"
     >
-      <motion.div variants={body} custom={fromFab} className="-mr-7 flex items-center rounded-l-full bg-amber pl-6 pr-7">
-        <motion.span variants={text} className="max-w-md truncate text-[15px] font-semibold">
-          {message}
-        </motion.span>
-      </motion.div>
-      <motion.div
-        variants={head}
-        custom={fromFab}
-        className="relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-amber *:col-start-1 *:row-start-1"
-      >
+      <motion.span variants={text} className="max-w-md shrink-0 truncate pl-6 text-[15px] font-semibold">
+        {message}
+      </motion.span>
+      <span className="grid h-14 w-14 shrink-0 place-items-center text-accent-ink *:col-start-1 *:row-start-1">
         {fromFab && (
           <motion.span variants={plus}>
             <Plus size={24} strokeWidth={1.75} />
@@ -93,7 +82,7 @@ function SuccessPill({ message, fromFab }: { message: string; fromFab: boolean }
         <motion.span variants={check} custom={fromFab}>
           <Check size={24} strokeWidth={1.75} />
         </motion.span>
-      </motion.div>
+      </span>
     </motion.div>
   );
 }
@@ -106,6 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((message: string, type: ToastType = "info") => {
     const id = ++idRef.current;
+    if (type === "success") fabCoveredStore.set(true);
     setToasts((prev) => [...prev.filter((t) => type !== "success" || t.type !== "success"), { id, type, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), LIFE_MS);
   }, []);
@@ -124,20 +114,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <>
           <motion.div
             role="status"
-            className="pointer-events-none fixed bottom-6 z-[100]"
+            className="pointer-events-none fixed z-[100]"
+            style={{ bottom: FAB_BOTTOM }}
             initial={false}
             animate={{ right }}
             transition={sheetOpen ? MOVE : { duration: 0 }}
           >
-            <AnimatePresence custom={fromFab}>
-              {success && <SuccessPill key={success.id} message={success.message} fromFab={fromFab} />}
+            <AnimatePresence custom={fromFab} onExitComplete={() => fabCoveredStore.set(false)}>
+              {success && <SuccessPill key="success" message={success.message} fromFab={fromFab} />}
             </AnimatePresence>
           </motion.div>
           <motion.div
             role="alert"
             className="pointer-events-none fixed z-[100] flex flex-col items-end gap-2"
             initial={false}
-            animate={{ right, bottom: fromFab || success ? MARGIN + FAB_SIZE + 12 : MARGIN }}
+            animate={{ right, bottom: fromFab || success ? FAB_BOTTOM + FAB_SIZE + 12 : MARGIN }}
             transition={MOVE}
           >
             <AnimatePresence>
@@ -152,7 +143,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 8, scale: 0.96 }}
                     transition={MOVE}
-                    className="pointer-events-auto flex items-center gap-3 rounded-full bg-surface-2 py-2.5 pl-2.5 pr-4 text-sm text-app-text shadow-lg"
+                    className="pointer-events-auto flex items-center gap-3 rounded-full sheet-glass py-2.5 pl-2.5 pr-4 text-sm text-app-text"
                   >
                     <span
                       className="grid h-9 w-9 shrink-0 place-items-center rounded-full"

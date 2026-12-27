@@ -179,7 +179,7 @@ export function EventForm({
           </button>
           <span
             role="tooltip"
-            className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[240px] -translate-y-1 rounded-2xl bg-surface-3 px-3.5 py-2 text-[13px] text-app-text opacity-0 shadow-lg transition-[opacity,transform] delay-0 duration-150 ease-[var(--rg-ease)] group-hover:translate-y-0 group-hover:opacity-100 group-hover:delay-500"
+            className="pointer-events-none absolute right-0 top-full z-30 mt-2 w-max max-w-[240px] -translate-y-1 rounded-2xl sheet-glass px-3.5 py-2 text-[13px] text-app-text opacity-0 transition-[opacity,transform] delay-0 duration-150 ease-[var(--rg-ease)] group-hover:translate-y-0 group-hover:opacity-100 group-hover:delay-500"
           >
             {track ? "Отслеживается в разделе «Отслеживание»" : "Отслеживать в разделе «Отслеживание»"}
           </span>

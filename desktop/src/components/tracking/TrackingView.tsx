@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { motion } from "motion/react";
 import { Target } from "lucide-react";
+import { SectionCap } from "@/components/ui/SectionCap";
 import { appear } from "@/lib/appear";
 import { TrackingCard } from "./TrackingCard";
 import { useTodayISO } from "./clock";
@@ -29,22 +30,7 @@ function Section({
 }) {
   return (
     <section>
-      {showHeader && (
-        <div className="sticky top-0 z-30 mb-4 flex justify-center">
-          <h2
-            className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] text-muted backdrop-blur"
-            style={{ boxShadow: "var(--ds-shadow-1)" }}
-          >
-            {title}
-            <span
-              className="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-medium text-app-text"
-              style={{ background: "var(--ds-surface-3)" }}
-            >
-              {events.length}
-            </span>
-          </h2>
-        </div>
-      )}
+      {showHeader && <SectionCap label={title} count={events.length} />}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(364px,1fr))] gap-5">
         {events.map((event, i) => (
           <motion.div key={event.id} {...appear(from + i)} className="grid">
@@ -82,7 +68,7 @@ export function TrackingView({
       <div className="flex h-full w-full flex-col items-center justify-center gap-5 px-6 text-center">
         <span
           className="grid h-20 w-20 place-items-center rounded-full"
-          style={{ background: "var(--ds-surface-2)", color: "var(--ds-accent-ink)" }}
+          style={{ background: "var(--ds-tile)", color: "var(--ds-accent-ink)" }}
         >
           <Target size={36} strokeWidth={1.5} />
         </span>
@@ -96,7 +82,7 @@ export function TrackingView({
 
   return (
     <div className="relative h-full w-full">
-      <div className="h-full w-full overflow-y-auto px-6 py-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="h-full w-full overflow-y-auto px-6 pb-24 pt-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-12">
           {future.length > 0 && (
             <Section

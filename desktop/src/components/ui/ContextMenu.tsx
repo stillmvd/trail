@@ -107,7 +107,7 @@ function MenuPanel({
       ref={ref}
       role="menu"
       onKeyDown={onKeyDown}
-      className="fixed z-[120] flex min-w-56 max-w-72 flex-col gap-0.5 rounded-3xl bg-surface-2 p-1.5 shadow-2xl"
+      className="sheet-glass fixed z-[120] flex w-[292px] flex-col rounded-3xl p-1.5"
       style={{ left: x, top: y }}
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -117,16 +117,16 @@ function MenuPanel({
     >
       {header && (
         <>
-          <div className="flex min-w-0 flex-col px-3.5 pb-1.5 pt-2">
-            <span className="truncate text-[13px] font-bold text-app-text">{header.title}</span>
-            <span className="truncate text-xs text-muted">{header.subtitle}</span>
+          <div className="flex min-w-0 flex-col px-3 py-2.5">
+            <span className="truncate text-sm font-bold text-app-text">{header.title}</span>
+            <span className="truncate text-[12.5px] text-muted">{header.subtitle}</span>
           </div>
-          <span role="separator" className="mx-3 my-1 h-px bg-line" />
+          <span role="separator" className="mx-3 my-[5px] h-px bg-line" />
         </>
       )}
       {items.map((item, i) => {
         if ("type" in item && item.type === "separator") {
-          return <span key={`sep-${i}`} role="separator" className="mx-3 my-1 h-px bg-line" />;
+          return <span key={`sep-${i}`} role="separator" className="mx-3 my-[5px] h-px bg-line" />;
         }
         const action = item as ContextMenuAction;
         return (
@@ -139,8 +139,8 @@ function MenuPanel({
               action.onSelect();
               onClose();
             }}
-            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-2 text-left text-[13px] font-medium transition-[background-color,scale] duration-150 ease-[var(--rg-ease)] outline-none hover:bg-surface-3 focus-visible:bg-surface-3 active:scale-[0.96] ${
-              action.danger ? "text-rust" : "text-app-text"
+            className={`flex h-[38px] w-full cursor-pointer items-center gap-2.5 rounded-full px-3 text-left text-sm font-medium transition-[background-color,scale] duration-150 ease-[var(--rg-ease)] outline-none hover:bg-surface-3 focus-visible:bg-surface-3 active:scale-[0.96] ${
+              action.danger ? "text-danger-soft" : "text-app-text"
             }`}
           >
             {action.icon}

@@ -8,15 +8,16 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
+  type DragEvent,
   type HTMLAttributes,
 } from "react";
 import { DayPicker, type DayProps, type MonthCaptionProps } from "react-day-picker";
 import { ru } from "date-fns/locale";
-import { parseISO, format, startOfMonth, endOfMonth, isSameMonth } from "date-fns";
-import { CalendarDays, Cake } from "lucide-react";
+import { parseISO, format, startOfMonth, endOfMonth, isSameMonth, getWeeksInMonth } from "date-fns";
+import { CalendarDays, Cake, ImageIcon } from "lucide-react";
 import "react-day-picker/style.css";
 import { onColorFor } from "@/lib/colors";
-import { eventAccent } from "@/lib/accent";
 import { resolveIconOrNull } from "@/lib/icons";
 import {
   EMPTY_FILTER,
@@ -35,20 +36,18 @@ import type { MarkType } from "@/db/queries/markTypes";
 import { tooltip } from "@/components/ui/Tooltip";
 import { WheelField } from "@/components/ui/WheelField";
 import type { Person } from "@/db/queries/people";
-import { MediaImg } from "@/components/ui/MediaImg";
+import { Glass, PLAIN_COLOR } from "@/components/ui/Glass";
 
 type Anchor = { x: number; y: number };
 
 const START_MONTH = parseISO(BIRTH_DATE);
 const MAX_CHIPS = 3;
-const CHIP_HEIGHT = 22;
-const CHIP_GAP = 2;
+const CHIP_HEIGHT = 20;
+const CHIP_GAP = 3;
 const EVENT_DRAG = "application/x-trail-event";
 
 // Горизонт будущего: «напоминания» можно листать на 15 лет вперёд от сегодня.
 const FUTURE_HORIZON_YEARS = 15;
-
-const ELEVATION_1 = "var(--ds-shadow-1)";
 
 // Допустимый диапазон месяцев (0–11) для года в пределах [START_MONTH … limit].
 function monthBounds(limit: Date, year: number): { lo: number; hi: number } {
@@ -174,13 +173,6 @@ const CalendarContext = createContext<CalCtx>({
   dayKind: () => "",
 });
 
-function EventMarker({ event }: { event: TimelineEvent }) {
-  if (!event.cover) return null;
-  return (
-    <MediaImg path={event.cover} className="tl-cal-chip-thumb" />
-  );
-}
-
 // Кастомная ячейка-gridcell: число + чипы событий (НЕ DayButton — чипы не вложены в button).
 function DayCell({ day, modifiers, className, ...rest }: DayProps) {
   const {
@@ -201,16 +193,96 @@ function DayCell({ day, modifiers, className, ...rest }: DayProps) {
   const dayEvents = modifiers.disabled ? [] : dayIndex.get(day.isoDate) ?? [];
   const dayMarks = modifiers.disabled ? [] : markIndex.get(day.isoDate) ?? [];
   const dayBirthdays = modifiers.disabled ? [] : birthdayIndex.get(day.isoDate.slice(5)) ?? [];
-  const shown = dayEvents.slice(0, dayEvents.length > chipCap ? Math.max(chipCap - 1, 0) : chipCap);
+  const pic = dayEvents.find((e) => e.cover);
+  const shown = pic ? [pic] : dayEvents.slice(0, chipCap);
   const extra = dayEvents.length - shown.length;
   const kind = dayKind(day.isoDate, day.date, !!modifiers.disabled);
   const holiday = kind === "holiday" ? holidayName(day.isoDate) : null;
-  // Будущий день — приглушаем чипы/маркеры (событие ещё не наступило).
   const future = !modifiers.disabled && isFuture(day.isoDate);
+
+  const drag = (e: TimelineEvent) => ({
+    draggable: true,
+    onDragStart: (ev: DragEvent<HTMLElement>) => {
+      ev.dataTransfer.setData(EVENT_DRAG, String(e.id));
+      ev.dataTransfer.effectAllowed = "move";
+      const preview = ev.currentTarget.closest(".is-photo");
+      if (!preview) return;
+      const box = preview.getBoundingClientRect();
+      ev.dataTransfer.setDragImage(preview, ev.clientX - box.x, ev.clientY - box.y);
+    },
+  });
+
+  const head = (
+    <div className="tl-cal-head">
+      <span className="tl-cal-num">{day.date.getDate()}</span>
+      {dayBirthdays.length > 0 && (
+        <div className="tl-cal-marks">
+          {dayBirthdays.slice(0, 3).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="tl-cal-mark"
+              title={`День рождения — ${p.name}`}
+              style={{
+                background: "var(--rg-amber)",
+                color: "var(--ds-on-accent)",
+              }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onPersonOpen(p);
+              }}
+            >
+              <Cake size={11} strokeWidth={1.75} />
+            </button>
+          ))}
+        </div>
+      )}
+      {dayMarks.length > 0 && (
+        <div className="tl-cal-marks is-log">
+          {dayMarks.slice(0, 3).map((m) => {
+            const Icon = resolveIconOrNull(m.type_icon);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                className="tl-cal-mark"
+                title={m.type_name}
+                style={{ background: m.type_color, color: onColorFor(m.type_color) }}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  onMarkOpen(day.isoDate);
+                }}
+                onContextMenu={(ev) => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  onMarkMenu(m, ev.clientX, ev.clientY);
+                }}
+              >
+                {Icon && createElement(Icon, { size: 11 })}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {extra > 0 && (
+        <button
+          type="button"
+          className="tl-cal-more"
+          onClick={(ev) => {
+            ev.stopPropagation();
+            onDayOpen(day.isoDate);
+          }}
+        >
+          ещё {extra}
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <td {...(rest as HTMLAttributes<HTMLTableCellElement>)} className={`${className ?? ""} tl-cal-td`}>
       <div
+        {...(pic && eventSurface(pic.id))}
         onClick={
           modifiers.disabled
             ? undefined
@@ -240,104 +312,62 @@ function DayCell({ day, modifiers, className, ...rest }: DayProps) {
         title={holiday ?? undefined}
         className={`tl-cal-cell${dropOver ? " is-drop" : ""}${modifiers.today ? " is-today" : ""}${
           modifiers.disabled ? " is-disabled" : ""
-        }${kind ? ` is-${kind}` : ""}`}
+        }${kind ? ` is-${kind}` : ""}${future ? " is-future" : ""}${pic ? " is-photo" : ""}`}
       >
-        <div className="tl-cal-head">
-          <span className="tl-cal-num">{day.date.getDate()}</span>
-          {dayBirthdays.length > 0 && (
-            <div className="tl-cal-marks">
-              {dayBirthdays.slice(0, 3).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="tl-cal-mark"
-                  title={`День рождения — ${p.name}`}
-                  style={{
-                    background: "var(--rg-amber)",
-                    color: "var(--rg-bg)",
-                  }}
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    onPersonOpen(p);
-                  }}
-                >
-                  <Cake size={11} strokeWidth={1.75} />
-                </button>
-              ))}
-            </div>
-          )}
-          {dayMarks.length > 0 && (
-            <div className="tl-cal-marks" style={{ opacity: future ? 0.5 : undefined }}>
-              {dayMarks.slice(0, 3).map((m) => {
-                const Icon = resolveIconOrNull(m.type_icon);
-                return (
+        {pic ? (
+          <Glass
+            shape="day"
+            photo={pic.cover}
+            color={pic.category_color ?? PLAIN_COLOR}
+            icon={ImageIcon}
+            slot="min-h-0 flex-1"
+          >
+            <button
+              type="button"
+              aria-label={pic.title}
+              title={pic.title}
+              className="absolute inset-0 cursor-pointer rounded-2xl"
+              {...drag(pic)}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onEventOpen(pic);
+              }}
+            />
+            <div className="relative px-[9px] pt-[5px]">{head}</div>
+            <span className="pointer-events-none relative truncate px-[9px] pb-[7px] text-xs font-medium leading-4">
+              {pic.title}
+            </span>
+          </Glass>
+        ) : (
+          <>
+            {head}
+            {shown.length > 0 && (
+              <div className="tl-cal-chips">
+                {shown.map((e) => (
                   <button
-                    key={m.id}
+                    key={e.id}
                     type="button"
-                    className="tl-cal-mark"
-                    title={m.type_name}
-                    style={{ background: m.type_color, color: onColorFor(m.type_color) }}
+                    className="tl-cal-chip"
+                    title={e.title}
+                    {...drag(e)}
+                    {...eventSurface(e.id)}
                     onClick={(ev) => {
                       ev.stopPropagation();
-                      onMarkOpen(day.isoDate);
-                    }}
-                    onContextMenu={(ev) => {
-                      ev.preventDefault();
-                      ev.stopPropagation();
-                      onMarkMenu(m, ev.clientX, ev.clientY);
+                      onEventOpen(e);
                     }}
                   >
-                    {Icon && createElement(Icon, { size: 11 })}
+                    <span
+                      className="tl-cal-chip-dot"
+                      style={{
+                        background: e.significance === 3 ? "var(--rg-amber)" : (e.category_color ?? "var(--rg-muted)"),
+                      }}
+                    />
+                    <span className="tl-cal-chip-title">{e.title}</span>
                   </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        {dayEvents.length > 0 && (
-          <div className="tl-cal-chips" style={{ opacity: future ? 0.5 : undefined }}>
-            {shown.map((e) => {
-              const accent = eventAccent(e);
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  className="tl-cal-chip"
-                  style={{ background: "var(--ds-surface-1)" }}
-                  title={e.title}
-                  draggable
-                  onDragStart={(ev) => {
-                    ev.dataTransfer.setData(EVENT_DRAG, String(e.id));
-                    ev.dataTransfer.effectAllowed = "move";
-                  }}
-                  {...eventSurface(e.id)}
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    onEventOpen(e);
-                  }}
-                >
-                  {e.cover ? (
-                    <EventMarker event={e} />
-                  ) : (
-                    <span className="tl-cal-chip-dot" style={{ background: accent.fill }} />
-                  )}
-                  <span className="tl-cal-chip-title">{e.title}</span>
-                </button>
-              );
-            })}
-            {extra > 0 && (
-              <button
-                type="button"
-                className="tl-cal-more"
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  onDayOpen(day.isoDate);
-                }}
-              >
-                +{extra}
-              </button>
+                ))}
+              </div>
             )}
-          </div>
+          </>
         )}
       </div>
     </td>
@@ -511,10 +541,10 @@ export function CalendarView({
     const el = cardRef.current;
     if (!el) return;
     const measure = () => {
-      const cell = el.querySelector<HTMLElement>(".tl-cal-cell");
+      const cell = el.querySelector<HTMLElement>(".tl-cal-cell:not(.is-photo)");
       if (!cell) return;
       const cs = getComputedStyle(cell);
-      const head = Math.max(0, ...[...el.querySelectorAll<HTMLElement>(".tl-cal-head")].map((h) => h.offsetHeight));
+      const head = Math.max(0, ...[...el.querySelectorAll<HTMLElement>(".tl-cal-cell > .tl-cal-head")].map((h) => h.offsetHeight));
       const chip = el.querySelector<HTMLElement>(".tl-cal-chip")?.offsetHeight || CHIP_HEIGHT;
       const gap = parseFloat(cs.rowGap) || 0;
       const avail = cell.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - head - gap;
@@ -570,18 +600,21 @@ export function CalendarView({
 
   return (
     <div className="h-full w-full overflow-auto">
-      <div className="flex min-h-full items-center justify-center px-6 pb-24 pt-6">
-        <div
-          ref={cardRef}
-          className="tl-calendar tl-calendar-lg w-full max-w-[1500px] rounded-4xl p-6"
-          style={{ background: "var(--ds-surface-1)", boxShadow: ELEVATION_1 }}
-        >
+      <div
+        className="flex min-h-full items-center justify-center px-7 pb-[var(--tl-cal-bottom)] pt-3.5"
+        style={
+          {
+            "--tl-cal-rows": getWeeksInMonth(month, { locale: ru }),
+            "--tl-cal-bottom": endOfMonth(month).getDay() === 0 ? "96px" : "24px",
+          } as CSSProperties
+        }
+      >
+        <div ref={cardRef} className="tl-calendar tl-calendar-lg w-full max-w-[1500px]">
         <CalendarContext.Provider value={ctx}>
           <DayPicker
             month={month}
             onMonthChange={setMonth}
             locale={ru}
-            fixedWeeks
             captionLayout="label"
             startMonth={START_MONTH}
             endMonth={limit}

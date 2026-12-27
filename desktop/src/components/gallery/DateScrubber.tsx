@@ -97,8 +97,8 @@ export function DateScrubber({
       />
       {active && label && (
         <div
-          className="pointer-events-none absolute right-8 -translate-y-1/2 whitespace-nowrap rounded-2xl bg-surface-3 px-3.5 py-2 text-[13px] font-medium text-app-text"
-          style={{ top: `${frac * 100}%`, boxShadow: "var(--ds-shadow-2)" }}
+          className="pointer-events-none absolute right-8 -translate-y-1/2 sheet-glass whitespace-nowrap rounded-2xl px-3.5 py-2 text-[13px] font-medium text-app-text"
+          style={{ top: `${frac * 100}%` }}
         >
           {label}
         </div>

@@ -4,6 +4,7 @@ import { ImagePlus, X } from "lucide-react";
 import { filterAcceptedImages, ACCEPTED_IMAGE_TYPES } from "@/lib/media";
 import { mediaSrc } from "@/lib/paths";
 import { imageFromDrop } from "@/lib/imageDrop";
+import { Glass, PLAIN_COLOR } from "./Glass";
 import { useToast } from "./Toast";
 
 export type PhotoChange = { kind: "keep" } | { kind: "set"; file: File } | { kind: "remove" };
@@ -115,26 +116,21 @@ export function PhotoPicker({
           );
         }}
         whileTap={{ scale: 0.98 }}
-        className="relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-3xl"
-        style={{ background: "var(--ds-surface-2)" }}
+        className={`relative flex w-full cursor-pointer items-center justify-center rounded-4xl ${src ? "" : "h-[190px] bg-surface-2"}`}
       >
         {src && (
-          <motion.img
-            src={src}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            animate={{
-              scale: hover ? 1.05 : 1,
-              filter: hover ? "brightness(0.6)" : "brightness(1)",
-            }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-          />
+          <>
+            <Glass shape="photo" photo={null} src={src} color={PLAIN_COLOR} icon={ImagePlus} slot="aspect-video" />
+            <span
+              className={`absolute inset-0 rounded-4xl bg-black/40 transition-opacity duration-200 ease-[var(--rg-ease)] ${hover ? "" : "opacity-0"}`}
+            />
+          </>
         )}
         <AnimatePresence mode="popLayout" initial={false}>
           {hover ? (
             <motion.span
               key="upload"
-              className="relative"
+              className={src ? "absolute" : "relative"}
               style={{ color: src ? "#fff" : "var(--ds-accent-ink)" }}
               initial={{ scale: 0.3, opacity: 0, rotate: -35 }}
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
@@ -166,8 +162,7 @@ export function PhotoPicker({
           type="button"
           aria-label="Убрать фото"
           onClick={onClear}
-          className="absolute right-4 top-4 grid h-10 w-10 cursor-pointer place-items-center rounded-full transition-[background-color,scale] duration-150 ease-[var(--rg-ease)] active:scale-[0.96]"
-          style={{ background: "var(--rg-bg)", color: "var(--rg-text)" }}
+          className="absolute right-4 top-4 grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-surface-0 text-app-text transition-[scale] duration-150 ease-[var(--rg-ease)] active:scale-[0.96]"
         >
           <X size={16} strokeWidth={1.75} />
         </button>

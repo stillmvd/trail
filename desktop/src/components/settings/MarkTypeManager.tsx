@@ -135,7 +135,7 @@ export function MarkTypeManager() {
         </Button>
       </RefsHeader>
 
-      <div className="rounded-4xl bg-surface-1 p-1.5">
+      <div className="rounded-4xl bg-plate p-1.5 shadow-plate">
         <Reorder.Group
           as="div"
           axis="y"

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, GripVertical, MoreHorizontal, Pencil, 
 import { useQuery, getQueryData, setQueryData, revalidateQuery } from "@/lib/useQuery";
 import { bumpDataVersion } from "@/lib/dataVersion";
 import { appearItem } from "@/lib/appear";
-import { pluralRu } from "@/lib/duration";
+import { eventsWord, pluralRu } from "@/lib/duration";
 import { createLocalStore } from "@/lib/localStore";
 import { shadeColor } from "@/lib/colors";
 import {
@@ -34,7 +34,6 @@ type MenuState = { x: number; y: number; id: number } | null;
 const collapsedStore = createLocalStore<string>("trail.refs.collapsed", "");
 const ICON = { size: 16, strokeWidth: 1.75 };
 
-const eventsWord = (n: number) => `${n} ${pluralRu(n, ["событие", "события", "событий"])}`;
 const childrenWord = (n: number) => `${n} ${pluralRu(n, ["подкатегория", "подкатегории", "подкатегорий"])}`;
 const isDefault = (c: Category) => c.is_default === 1;
 
@@ -264,7 +263,7 @@ export function CategoryManager() {
         </Button>
       </RefsHeader>
 
-      <div className="flex flex-col rounded-4xl bg-surface-1 p-1.5">
+      <div className="flex flex-col rounded-4xl bg-plate p-1.5 shadow-plate">
         {defaults.map((r, i) => group(r, false, i === 0))}
         <Reorder.Group
           as="div"
@@ -385,7 +384,7 @@ function GroupCard({
   const meta = [total ? eventsWord(total) : "Нет событий", n ? childrenWord(n) : null].filter(Boolean).join(" · ");
 
   const card = (
-    <div className="relative flex flex-col bg-surface-1 py-0.5">
+    <div className={`relative flex flex-col rounded-3xl py-0.5 ${dragging ? "bg-surface-1" : ""}`}>
       {!first && <span className="pointer-events-none absolute top-0 right-4 left-[68px] h-px bg-line" />}
       <div
         role="button"

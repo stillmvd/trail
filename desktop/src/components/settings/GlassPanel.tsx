@@ -1,10 +1,10 @@
-import { Droplet, ImageIcon, Layers2 } from "lucide-react";
+import { Droplet, ImageIcon, LayoutDashboard, LayoutPanelTop, Layers2 } from "lucide-react";
 import { ChoiceRow, RowList } from "@/components/settings/tiles";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { PLAIN_COLOR } from "@/components/ui/Glass";
 import { listAllEvents } from "@/db/queries/loaders";
 import { arrows } from "@/lib/arrows";
-import { GLASS_KINDS, glassHoverStore, glassKindStore } from "@/lib/glass/settings";
+import { GLASS_KINDS, galleryLookStore, glassHoverStore, glassKindStore } from "@/lib/glass/settings";
 import { useQuery } from "@/lib/useQuery";
 
 const HOVERS = [
@@ -12,7 +12,13 @@ const HOVERS = [
   { value: "drop", title: "Капля", description: "Увеличивает фото под курсором", icon: <Droplet size={20} strokeWidth={1.75} /> },
 ] as const;
 
+const LOOKS = [
+  { value: "tiles", title: "По неделям", description: "В каждой неделе сначала фото, потом остальное", icon: <LayoutDashboard size={20} strokeWidth={1.75} /> },
+  { value: "month", title: "Лист месяца", description: "Месяц одним листом: сверху фото, ниже остальное", icon: <LayoutPanelTop size={20} strokeWidth={1.75} /> },
+] as const;
+
 export function GlassPanel() {
+  const look = galleryLookStore.use();
   const kind = glassKindStore.use();
   const hover = glassHoverStore.use();
   const { data: events } = useQuery(listAllEvents);
@@ -56,6 +62,18 @@ export function GlassPanel() {
             </div>
           ))}
         </div>
+      </RowList>
+      <RowList title="Галерея">
+        {LOOKS.map((l) => (
+          <ChoiceRow
+            key={l.value}
+            icon={l.icon}
+            title={l.title}
+            description={l.description}
+            selected={look === l.value}
+            onSelect={() => galleryLookStore.set(l.value)}
+          />
+        ))}
       </RowList>
       <RowList title="Под курсором">
         {HOVERS.map((h) => (

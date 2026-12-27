@@ -113,10 +113,9 @@ export function TooltipHost() {
         >
           <div
             ref={boxRef}
-            className={`whitespace-nowrap rounded-xl bg-surface-3 px-2.5 py-1.5 text-[12.5px] font-medium text-app-text ${
+            className={`sheet-glass whitespace-nowrap rounded-xl px-2.5 py-1.5 text-[12.5px] font-medium text-app-text ${
               left ? "-translate-x-full -translate-y-1/2" : right ? "-translate-y-1/2" : "-translate-x-1/2"
             }`}
-            style={{ boxShadow: "var(--ds-shadow-2)" }}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span

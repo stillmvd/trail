@@ -15,7 +15,7 @@
 
   /* Затемнение под модалками: всегда чёрное, независимо от темы — подложка
      обязана гасить фон, а не подкрашиваться под него. */
-  --rg-scrim: color-mix(in srgb, #000 45%, transparent);
+  --rg-scrim: rgb(0 0 0 / 28%);
   --rg-scrim-strong: color-mix(in srgb, #000 82%, transparent);
 
   /* Обводка изображений — чистый белый/чёрный, без подмеса тона поверхности:
@@ -65,9 +65,12 @@
 @theme inline {
   --color-surface-0: var(--rg-bg);
   --color-surface-1: var(--rg-surface);
-  --color-surface-2: var(--ds-surface-2);
-  --color-surface-3: var(--ds-surface-3);
-  --color-surface-active: color-mix(in oklch, var(--ds-surface-3), var(--ds-text) 8%);
+  --color-surface-2: var(--ds-tile);
+  --color-surface-3: var(--ds-tile-hover);
+  --color-surface-active: var(--ds-tile-on);
+  --color-plate: var(--ds-plate);
+  --color-plate-hi: var(--ds-plate-hi);
+  --shadow-plate: var(--ds-plate-shadow);
   --color-app-text: var(--rg-text);
   --color-line: var(--rg-line);
   --color-muted: var(--rg-muted);
@@ -100,11 +103,36 @@
    фоном, а не обводкой. Нейтральная ступень, а не тонированная акцентом, —
    жёлтый остаётся признаком состояния, а не просто «второй кнопки». */
 @utility bg-tonal {
-  background: var(--ds-surface-2);
+  background: var(--ds-tile);
 }
 
 @utility bg-tonal-hover {
-  background: var(--ds-surface-3);
+  background: var(--ds-tile-hover);
+}
+
+@utility plate-float {
+  background: var(--ds-plate);
+  box-shadow: var(--ds-plate-shadow);
+  backdrop-filter: blur(18px);
+}
+
+@utility plate-fab {
+  --fab-tint: var(--ds-plate);
+  background: linear-gradient(var(--fab-tint), var(--fab-tint)), color-mix(in srgb, var(--ds-surface-1) 52%, transparent);
+  box-shadow: var(--ds-plate-shadow), 0 12px 30px rgb(0 0 0 / 28%);
+  backdrop-filter: blur(18px);
+
+  &:hover {
+    --fab-tint: var(--ds-plate-hi);
+  }
+}
+
+@utility text-danger-soft {
+  color: color-mix(in oklch, var(--rg-rust), var(--rg-text) 30%);
+}
+
+@utility text-tint {
+  color: color-mix(in oklch, var(--tint), var(--rg-text) 32%);
 }
 
 @utility text-accent-ink {
@@ -172,7 +200,7 @@ h2 {
 .tl-calendar .rdp-selected .rdp-day_button:hover {
   background-color: var(--rg-amber);
   border-color: var(--rg-amber);
-  color: var(--rg-bg);
+  color: var(--ds-on-accent);
 }
 
 .tl-calendar .rdp-chevron {
@@ -223,7 +251,8 @@ h2 {
   height: 44px;
   padding: 0 4px 0 16px;
   border-radius: 9999px;
-  background: var(--ds-surface-2);
+  background: var(--ds-plate);
+  box-shadow: var(--ds-plate-shadow);
 }
 
 .tl-cal-track-label {
@@ -241,7 +270,7 @@ h2 {
   height: 36px;
   border: none;
   border-radius: 9999px;
-  background: var(--ds-surface-3);
+  background: var(--ds-tile);
   cursor: pointer;
   transition: background-color 0.15s, scale 0.15s;
 }
@@ -275,8 +304,7 @@ h2 {
 }
 
 .tl-wheel:hover {
-  background: color-mix(in srgb, var(--rg-text) 6%, var(--rg-surface));
-  border-color: var(--rg-line);
+  background: var(--ds-tile);
 }
 
 .tl-wheel.is-month {
@@ -322,56 +350,50 @@ h2 {
   padding: 0.4rem 0.85rem;
   border-radius: 9999px;
   border: none;
-  background: var(--ds-surface-2);
+  background: var(--ds-tile);
   color: var(--rg-text);
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
-  transition: box-shadow 0.15s, filter 0.15s;
+  transition: background-color 0.15s;
 }
 
 .tl-cal-today:hover {
-  box-shadow: var(--ds-shadow-1);
+  background: var(--ds-tile-hover);
 }
 
 /* === Крупная сетка месяца (режим «Календарь») ============================ */
 
 .tl-calendar-lg .rdp-root {
   --rdp-day-width: 152px;
-  /* fixedWeeks → всегда 6 рядов, поэтому высота ряда фиксирована и ужимается под окно.
-     Overhead — не одно магическое число, а сумма реальных слагаемых вёрстки: правка паддинга
-     или кегля шапки видна прямо здесь, а не протухает молча (уже протухала на редизайне). */
+  /* Число рядов и нижний отступ приходят из CalendarView, остальное — сумма слагаемых вёрстки. */
   --tl-cal-overhead: calc(
-    48px /* титлбар h-12 */ + 7.5rem /* padding страницы: p-6 сверху, pb-24 под плавающую «+» */ +
-      3rem /* padding карточки p-6 */ + 5.25rem /* шапка месяца: колёса месяца и года + отступ 1rem */ +
-      2.2rem /* строка дней недели */ + 48px /* 8 зазоров border-spacing по 6px */ +
-      8px /* запас на округления */
+    48px /* титлбар */ + 14px /* отступ сверху */ + var(--tl-cal-bottom) + 56px /* шапка */ +
+      30px /* дни недели */ + (var(--tl-cal-rows) + 2) * 6px /* border-spacing */
   );
-  --rdp-day-height: clamp(48px, (100vh - var(--tl-cal-overhead)) / 6, 130px);
+  --rdp-day-height: clamp(48px, (100vh - var(--tl-cal-overhead)) / var(--tl-cal-rows), 220px);
+  --rdp-nav-height: 56px;
   --rdp-day_button-width: 108px;
   --rdp-day_button-height: 92px;
   --rdp-day_button-border-radius: 0.75rem;
-  --rdp-nav_button-width: 2.25rem;
-  --rdp-nav_button-height: 2.25rem;
   font-size: 1rem;
 }
 
 .tl-calendar-lg .tl-cal-caption {
   justify-content: flex-start;
   gap: 0.75rem;
-  padding: 0 0.25rem 1rem;
+  height: 56px;
 }
 
 .tl-calendar-lg .tl-cal-track {
-  top: calc(50% - 1.25rem);
-  right: calc(2 * 2.5rem + 0.75rem);
+  right: 112px;
 }
 
 /* Заголовок месяца: смысловая часть жирная, служебный год — светлый. */
 .tl-calendar-lg .tl-wheel-val {
-  font-size: 2rem;
+  font-size: 34px;
   line-height: 1.1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .tl-calendar-lg .tl-wheel.is-month .tl-wheel-val {
@@ -391,23 +413,35 @@ h2 {
 .tl-calendar-lg .tl-cal-today {
   position: static;
   transform: none;
+  height: 44px;
   font-size: 0.85rem;
-  padding: 0.5rem 1rem;
+  padding: 0 1.125rem;
+  background: var(--ds-plate);
+  box-shadow: var(--ds-plate-shadow);
+}
+
+.tl-calendar-lg .tl-cal-today:hover {
+  background: var(--ds-plate-hi);
+}
+
+.tl-calendar-lg .rdp-nav {
+  gap: 12px;
 }
 
 /* Листание месяцев — круглые кнопки на нейтральной ступени. */
 .tl-calendar-lg .rdp-button_previous,
 .tl-calendar-lg .rdp-button_next {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  background: var(--ds-surface-2);
+  background: var(--ds-plate);
+  box-shadow: var(--ds-plate-shadow);
   transition: background-color 0.15s, scale 0.15s;
 }
 
 .tl-calendar-lg .rdp-button_previous:hover:not(:disabled),
 .tl-calendar-lg .rdp-button_next:hover:not(:disabled) {
-  background: var(--ds-surface-3);
+  background: var(--ds-plate-hi);
 }
 
 .tl-calendar-lg .rdp-button_previous:active,
@@ -419,13 +453,13 @@ h2 {
   fill: var(--rg-text);
 }
 
-
 .tl-calendar-lg .rdp-weekday {
-  font-size: 0.8rem;
-  font-weight: 600;
+  height: 30px;
+  padding: 0 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding-bottom: 0.5rem;
 }
 
 /* Сетка тянется на всю ширину карточки; table-layout: fixed раскидывает 7 колонок поровну,
@@ -434,7 +468,8 @@ h2 {
   border-collapse: separate;
   border-spacing: 6px;
   table-layout: fixed;
-  width: 100%;
+  width: calc(100% + 12px);
+  margin: 0 -6px;
 }
 
 .tl-cal-td {
@@ -447,7 +482,8 @@ h2 {
 .tl-calendar-lg .tl-cal-cell {
   height: var(--rdp-day-height);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-2);
+  background-color: var(--ds-plate);
+  box-shadow: var(--ds-plate-shadow);
 }
 
 .tl-cal-cell {
@@ -458,17 +494,32 @@ h2 {
   gap: 3px;
   width: 100%;
   height: 100%;
-  padding: 5px 6px;
+  padding: 7px 8px;
   overflow: hidden;
   text-align: left;
-  transition: background-color 0.15s;
 }
 
-/* Нерабочий день — ниша surface-2; праздник среди них выделен красным числом.
+/* Нерабочий день — плашка плотнее; праздник среди них выделен красным числом.
    Заливка rust ушла: этот цвет по системе значит ошибку и удаление. */
 .tl-calendar-lg .tl-cal-cell.is-weekend,
 .tl-calendar-lg .tl-cal-cell.is-holiday {
-  background: var(--ds-surface-3);
+  background-color: var(--ds-plate-hi);
+}
+
+.tl-calendar-lg .tl-cal-cell.is-photo {
+  padding: 0;
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+
+.tl-cal-cell.is-photo.is-drop {
+  filter: brightness(1.25);
+}
+
+.tl-cal-cell.is-future > :not(.tl-cal-head),
+.tl-cal-cell.is-future > .tl-cal-head > .is-log {
+  opacity: 0.5;
 }
 
 .tl-cal-cell.is-holiday:not(.is-today) .tl-cal-num {
@@ -480,8 +531,8 @@ h2 {
   cursor: pointer;
 }
 
-.tl-cal-cell:not(.is-disabled):hover {
-  background: color-mix(in srgb, var(--rg-text) 8%, transparent);
+.tl-cal-cell:not(.is-disabled, .is-photo):hover {
+  background-image: linear-gradient(var(--ds-tile), var(--ds-tile));
 }
 
 .tl-cal-cell.is-disabled {
@@ -490,11 +541,14 @@ h2 {
 
 .tl-cal-num {
   align-self: flex-start;
-  padding: 1px 2px;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 16px;
   color: var(--rg-muted);
+}
+
+.is-photo .tl-cal-num {
+  color: var(--rg-text);
 }
 
 /* «Сегодня» — число в жёлтом круге: единственный акцент на экране месяца. */
@@ -503,17 +557,23 @@ h2 {
   place-items: center;
   min-width: 22px;
   height: 22px;
-  padding: 0 4px;
+  margin: -2px auto -2px -2px;
   border-radius: 9999px;
   background: var(--rg-amber);
   color: var(--ds-on-accent);
-  font-weight: 700;
+}
+
+.tl-cal-cell.is-photo.is-today .tl-cal-num {
+  min-width: 18px;
+  height: 18px;
+  margin: -1px auto -1px 0;
+  font-size: 11px;
 }
 
 .tl-cal-chips {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-height: 0;
   overflow: hidden;
 }
@@ -523,25 +583,29 @@ h2 {
    читался и скакал чёрным/белым. */
 .tl-cal-chip {
   display: flex;
+  flex-shrink: 0;
   width: 100%;
+  height: 20px;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
+  gap: 6px;
+  padding: 0 7px;
   border: none;
   border-radius: 9999px;
+  background: var(--ds-tile);
   font-family: inherit;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.3;
   text-align: left;
   color: var(--rg-text);
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
-  transition: filter 0.15s;
+  transition: background-color 0.15s;
 }
 
 .tl-cal-chip:hover {
-  filter: brightness(1.25);
+  background: var(--ds-tile-on);
 }
 
 .tl-cal-chip-dot {
@@ -551,18 +615,8 @@ h2 {
   border-radius: 9999px;
 }
 
-.tl-calendar-lg .tl-cal-cell.is-drop {
-  background: var(--color-surface-active);
-}
-
-.tl-cal-chip-thumb {
-  pointer-events: none;
-  -webkit-user-drag: none;
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  object-fit: cover;
+.tl-calendar-lg .tl-cal-cell.is-drop:not(.is-photo) {
+  background-color: var(--ds-tile-on);
 }
 
 .tl-cal-chip-title {
@@ -572,17 +626,28 @@ h2 {
 }
 
 .tl-cal-more {
-  align-self: flex-start;
-  padding: 1px 8px;
+  position: relative;
+  padding: 0;
   border: none;
-  border-radius: 9999px;
-  background: var(--ds-surface-1);
+  background: none;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
   color: var(--rg-muted);
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s;
+}
+
+.tl-cal-more::before {
+  position: absolute;
+  inset: -6px -8px;
+  content: "";
+}
+
+.is-photo .tl-cal-more {
+  color: color-mix(in srgb, var(--rg-text) 82%, transparent);
 }
 
 .tl-cal-more:hover {
@@ -607,6 +672,7 @@ h2 {
 .tl-cal-marks {
   display: flex;
   gap: 3px;
+  margin: -1px 0;
 }
 
 .tl-cal-mark {
@@ -724,20 +790,43 @@ h2 {
   opacity: 0.5;
 }
 
-[data-glass="on"] > * > .glass-plain,
+[data-glass="on"] .glass-plain,
 :not([data-glass="on"]) > * > .glass-canvas {
   visibility: hidden;
 }
 
 .sheet-glass {
-  background: color-mix(in srgb, var(--rg-surface) 66%, transparent);
+  background: color-mix(in srgb, var(--rg-surface) var(--sheet-fill, 66%), transparent);
   backdrop-filter: blur(34px) saturate(1.7);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 22%),
     0 24px 60px rgb(0 0 0 / 35%);
 }
 
+[data-theme="light"] {
+  --sheet-fill: 82%;
+}
+
+.sheet-glass .sheet-glass {
+  background: var(--ds-surface-2);
+  backdrop-filter: none;
+}
+
+.sheet-glass > [inert] {
+  opacity: 0;
+}
+
+.sheet-glass[role="dialog"] > * {
+  transition: opacity 180ms var(--rg-ease);
+}
+
 @media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme="light"] {
+    --ds-plate: var(--ds-surface-1);
+    --ds-plate-hi: var(--ds-surface-2);
+  }
+
   .sheet-glass {
     background: var(--rg-surface);
     backdrop-filter: none;

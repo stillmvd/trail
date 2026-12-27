@@ -148,7 +148,7 @@ export function TimePicker({
           )}
         </button>
         {open && (
-          <div className="absolute right-0 z-50 mt-2 rounded-3xl bg-surface-2 p-2 shadow-lg">
+          <div className="absolute right-0 z-50 mt-2 sheet-glass rounded-3xl p-2">
             <div className="flex items-center gap-1">
               <Wheel value={h} max={23} ariaLabel="Часы" onShift={(d) => set((h + d + 24) % 24, m)} />
               <span className="text-lg text-muted">:</span>

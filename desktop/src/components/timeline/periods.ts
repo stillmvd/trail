@@ -23,27 +23,15 @@ export type PeriodLayout = {
   bars: PeriodBar[];
   barHeight: number;
   step: number;
+  halo: number;
 };
 
 const MIN_BAR_PX = 6;
-const OFF_SCREEN_PX = 24;
 const LANE_GAP_MS = MS_PER_DAY;
-const V_GAP_PX = 6;
+const BAR_HEIGHT = 18;
+const LANE_STEP = 34;
+const FIRST_LANE = { [-1]: 40, [1]: 84 };
 const MIN_BAR_HEIGHT = 2;
-
-const H_MIN = 3;
-const H_MAX = 22;
-const PPD_MIN = 0.6;
-const PPD_MAX = 30;
-
-const LOG_MIN = Math.log(PPD_MIN);
-const LOG_SPAN = Math.log(PPD_MAX) - LOG_MIN;
-
-// Толщина полосы растёт с зумом логарифмически: 3px на «годах» → 14px на «днях».
-export function barHeightFor(pxPerDay: number): number {
-  const t = (Math.log(Math.max(pxPerDay, 0.001)) - LOG_MIN) / LOG_SPAN;
-  return Math.round(H_MIN + Math.min(1, Math.max(0, t)) * (H_MAX - H_MIN));
-}
 
 // Дорожки считаются по датам и по всем периодам сразу — при зуме и панораме они не меняются.
 export function planPeriods(events: TimelineEvent[]): PeriodPlan {
@@ -85,7 +73,6 @@ export function planPeriods(events: TimelineEvent[]): PeriodPlan {
 export function layoutPeriods(
   plan: PeriodPlan,
   viewport: Viewport,
-  width: number,
   availableHalfPx: number,
 ): PeriodLayout {
   const cellShift = viewport.pxPerDay / 2;
@@ -94,20 +81,19 @@ export function layoutPeriods(
   for (const p of plan.placements) {
     const x1 = msToX(p.ms1, viewport) + cellShift;
     const x2 = Math.max(msToX(p.ms2, viewport) + cellShift, x1 + MIN_BAR_PX);
-    if (x2 < -OFF_SCREEN_PX || x1 > width + OFF_SCREEN_PX) continue;
     bars.push({ ...p, x1, x2 });
   }
 
-  let barHeight = barHeightFor(viewport.pxPerDay);
-  let step = barHeight + V_GAP_PX;
+  const room = (availableHalfPx - FIRST_LANE[1]) / (Math.max(1, plan.maxDepth - 1) * LANE_STEP);
+  const k = plan.maxDepth > 1 ? Math.min(1, Math.max(0.1, room)) : 1;
 
-  if (availableHalfPx > 0 && plan.maxDepth * step > availableHalfPx) {
-    step = availableHalfPx / plan.maxDepth;
-    barHeight = Math.max(MIN_BAR_HEIGHT, Math.min(barHeight, Math.floor(step - V_GAP_PX)));
-  }
-
-  return { bars, barHeight, step };
+  return {
+    bars,
+    barHeight: Math.max(MIN_BAR_HEIGHT, Math.round(BAR_HEIGHT * k)),
+    step: LANE_STEP * k,
+    halo: Math.round(5 * k),
+  };
 }
 
 export const barOffsetY = (bar: PeriodPlacement, step: number): number =>
-  bar.side * bar.depth * step;
+  bar.side * (FIRST_LANE[bar.side] + (bar.depth - 1) * step);

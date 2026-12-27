@@ -62,7 +62,7 @@ export function SignificancePicker({
               onChange(v);
               setBurst((b) => b + 1);
             }}
-            className={`relative isolate flex h-[72px] cursor-pointer items-center justify-center gap-0.5 rounded-3xl transition-[background-color,color,scale] duration-150 ease-[var(--rg-ease)] active:scale-[0.96] ${
+            className={`relative isolate flex h-[68px] cursor-pointer items-center justify-center gap-0.5 rounded-3xl transition-[background-color,color,scale] duration-150 ease-[var(--rg-ease)] active:scale-[0.96] ${
               active ? "bg-surface-active text-app-text" : "bg-surface-2 text-muted hover:bg-surface-3 hover:text-app-text"
             } ${play ? "tl-sig-play" : ""}`}
           >
