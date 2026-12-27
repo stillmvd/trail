@@ -109,7 +109,7 @@ export function useEventSurface({
           if (file) handlers.current.onImage(target.id, file);
           else handlers.current.onImageError("Это не картинка — перетащи файл или картинку со страницы");
         },
-        (err) => handlers.current.onImageError(`Не удалось загрузить картинку:${err instanceof Error ? err.message : String(err)}`),
+        (err) => handlers.current.onImageError(`Не удалось загрузить картинку: ${err instanceof Error ? err.message : String(err)}`),
       );
     };
 
