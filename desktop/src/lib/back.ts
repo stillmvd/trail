@@ -1,16 +1,18 @@
 import { useEffect, useRef } from "react";
 import { modeStore, type ViewMode } from "./mode";
 
-const handlers: Array<() => void> = [];
+type BackEvent = MouseEvent | KeyboardEvent;
 
-export function useBack(active: boolean, onBack: () => void) {
+const handlers: Array<(e: BackEvent) => void> = [];
+
+export function useBack(active: boolean, onBack: (e: BackEvent) => void) {
   const ref = useRef(onBack);
   useEffect(() => {
     ref.current = onBack;
   });
   useEffect(() => {
     if (!active) return;
-    const handler = () => ref.current();
+    const handler = (e: BackEvent) => ref.current(e);
     handlers.push(handler);
     return () => {
       handlers.splice(handlers.indexOf(handler), 1);
@@ -36,18 +38,23 @@ export function useBackButton(mode: ViewMode) {
       e.preventDefault();
       e.stopPropagation();
       const top = handlers[handlers.length - 1];
-      if (top) return top();
+      if (top) return top(e);
       const prev = history.current.pop();
       if (!prev) return;
       returning.current = true;
       modeStore.set(prev);
     };
     const onUp = (e: MouseEvent) => e.button === 3 && e.preventDefault();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) handlers[handlers.length - 1]?.(e);
+    };
     window.addEventListener("mousedown", onDown, true);
     window.addEventListener("mouseup", onUp, true);
+    window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("mousedown", onDown, true);
       window.removeEventListener("mouseup", onUp, true);
+      window.removeEventListener("keydown", onKey);
     };
   }, []);
 }

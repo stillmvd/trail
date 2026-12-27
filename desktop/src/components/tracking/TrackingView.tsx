@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Target } from "lucide-react";
 import { appear } from "@/lib/appear";
 import { TrackingCard } from "./TrackingCard";
-import { useTodayISO } from "./clock";
+import { useTodayISO } from "@/lib/clock";
 import type { TimelineEvent } from "@/db/queries/events";
 
 // Сортировка по близости к сегодня: прошлое — недавнее сверху, будущее — ближайшее сверху.

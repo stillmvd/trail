@@ -24,13 +24,12 @@ export function Lightbox({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowLeft" && count > 1) onIndexChange((index - 1 + count) % count);
+      if (e.key === "ArrowLeft" && count > 1) onIndexChange((index - 1 + count) % count);
       else if (e.key === "ArrowRight" && count > 1) onIndexChange((index + 1) % count);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, index, count, onIndexChange, onClose]);
+  }, [open, index, count, onIndexChange]);
 
   const img = images[index];
 

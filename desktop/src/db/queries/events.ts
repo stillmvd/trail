@@ -8,6 +8,7 @@ export type TimelineEvent = {
   end_date: string | null;
   significance: number;
   category_id: number | null;
+  category_parent_id: number | null;
   track: number;
   category_name: string | null;
   category_icon: string | null;
@@ -34,6 +35,7 @@ const SELECT = `
          e.significance,
          e.category_id,
          e.track,
+         c.parent_id AS category_parent_id,
          c.name  AS category_name,
          c.icon  AS category_icon,
          c.color AS category_color,

@@ -67,7 +67,7 @@ export function SideSheet({
   const setDirty = useCallback((value: boolean) => {
     dirty.current = value;
   }, []);
-  const onDismiss = useCallback(() => (dirty.current ? nudge(panel.current) : onClose()), [onClose]);
+  const onDismiss = () => (dirty.current ? nudge(panel.current) : onClose());
   useBack(open, onDismiss);
 
   useEffect(() => {
@@ -79,13 +79,6 @@ export function SideSheet({
       emitSheets();
     };
   }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onDismiss();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onDismiss]);
 
   return createPortal(
     <AnimatePresence>

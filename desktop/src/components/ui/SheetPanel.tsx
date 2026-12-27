@@ -31,26 +31,9 @@ export function SheetPanel({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const backRef = useRef(onBack);
   const present = useIsPresent();
-  const presentRef = useRef(present);
 
-  useBack(present, () => backRef.current());
-
-  useEffect(() => {
-    backRef.current = onBack;
-    presentRef.current = present;
-  });
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !presentRef.current) return;
-      e.stopPropagation();
-      backRef.current();
-    };
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, []);
+  useBack(present, onBack);
 
   useEffect(() => {
     const host = ref.current?.parentElement;

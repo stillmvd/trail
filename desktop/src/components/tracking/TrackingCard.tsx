@@ -10,7 +10,7 @@ import {
   countdownParts,
   COUNTDOWN_THRESHOLD_DAYS,
 } from "@/lib/duration";
-import { useNowMs } from "./clock";
+import { useNowMs } from "@/lib/clock";
 import { SpanHero, TrackingTiles } from "./TrackingParts";
 import { eventAccent } from "@/lib/accent";
 import { resolveIconOrNull } from "@/lib/icons";

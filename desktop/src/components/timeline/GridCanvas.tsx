@@ -4,7 +4,6 @@ import { type Viewport, msToX, xToMs } from "@/lib/projection";
 import {
   msToISO,
   isoToMs,
-  todayISO,
   formatYear,
   formatMonthShortRu,
   formatDayNum,
@@ -155,9 +154,10 @@ type Props = {
   width: number;
   height: number;
   lod: Lod;
+  today: string;
 };
 
-export function GridCanvas({ viewport, width, height, lod }: Props) {
+export function GridCanvas({ viewport, width, height, lod, today }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const resolvedTheme = useResolvedTheme();
 
@@ -190,7 +190,7 @@ export function GridCanvas({ viewport, width, height, lod }: Props) {
     const toMs = xToMs(width, viewport);
 
     const cellShift = viewport.pxPerDay / 2;
-    const todayMs = isoToMs(todayISO());
+    const todayMs = isoToMs(today);
     const birthX = msToX(BIRTH_MS, viewport) + cellShift;
     const todayX = msToX(todayMs, viewport) + cellShift;
     const inLife = (ms: number) => ms >= BIRTH_MS && ms <= todayMs;
@@ -264,7 +264,7 @@ export function GridCanvas({ viewport, width, height, lod }: Props) {
   useEffect(() => {
     schedule();
     return () => cancelAnimationFrame(rafRef.current);
-  }, [viewport, width, height, resolvedTheme, schedule]);
+  }, [viewport, width, height, today, resolvedTheme, schedule]);
 
   // Перерисовка при смене devicePixelRatio (перенос окна между мониторами).
   useEffect(() => {

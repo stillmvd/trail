@@ -1,5 +1,5 @@
 import { eventSurface } from "@/components/events/useEventSurface";
-import { createElement, useEffect } from "react";
+import { createElement } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Trash2, Plus, X } from "lucide-react";
@@ -54,13 +54,6 @@ export function DayEventsDialog({
   const showLabels = groupsCount >= 2;
 
   useBack(open, onClose);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   return createPortal(
     <AnimatePresence>

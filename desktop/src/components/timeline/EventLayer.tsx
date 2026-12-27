@@ -41,6 +41,7 @@ type Props = {
   filter?: EventFilter;
   highlightId?: number | null;
   onEventClick?: (event: TimelineEvent, anchor: { x: number; y: number }) => void;
+  onClusterClick?: (events: TimelineEvent[]) => void;
   onMarkOpen?: (dateISO: string) => void;
   onMarkMenu?: (mark: Mark, x: number, y: number) => void;
 };
@@ -55,6 +56,7 @@ export function EventLayer({
   filter = EMPTY_FILTER,
   highlightId = null,
   onEventClick,
+  onClusterClick,
   onMarkOpen,
   onMarkMenu,
 }: Props) {
@@ -196,9 +198,9 @@ export function EventLayer({
                 boxShadow: RING_GAP,
               }}
               animate={{ opacity: clusterFuture ? 0.8 : 1, scale: 1 }}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                onEventClick?.(cluster.events[0], { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+              onClick={() => {
+                setHovered(null);
+                onClusterClick?.(cluster.events);
               }}
             >
               {cluster.events.length}

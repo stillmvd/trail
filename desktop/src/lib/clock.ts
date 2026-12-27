@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { todayISO } from "@/lib/dates";
+import { todayISO } from "./dates";
 
-// Один секундный тикер на весь раздел: и живые отсчёты карточек, и переход секций в полночь.
+// Один секундный тикер на всё приложение: и живые отсчёты карточек, и переход секций в полночь.
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | null = null;
 let nowValue = 0;

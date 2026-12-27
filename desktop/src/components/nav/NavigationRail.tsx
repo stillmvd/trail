@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { AnimatePresence, motion, type Transition, type Variants } from "motion/react";
 import {
   ArrowLeft,
@@ -169,26 +168,14 @@ function SettingsList() {
   );
 }
 
-function useEscapeToClose(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      const target = e.target;
-      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable=true]")) return;
-      if (document.querySelector("[role=dialog]")) return;
-      closeSettings();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active]);
-}
-
 export function NavigationRail() {
   const mode = modeStore.use();
   const inSettings = mode === "settings";
-  useBack(inSettings, closeSettings);
-  useEscapeToClose(inSettings);
+  useBack(inSettings, (e) => {
+    const field = e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable=true]");
+    if (e.type === "keydown" && field) return;
+    closeSettings();
+  });
 
   return (
     <motion.nav
