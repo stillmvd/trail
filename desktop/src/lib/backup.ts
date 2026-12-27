@@ -67,5 +67,11 @@ export async function maybeAutoBackup(): Promise<void> {
   const due = INTERVAL_MS[backupIntervalStore.get()];
   if (last && Date.now() - last < due) return;
 
+  const db = await getDb();
+  const [{ filled }] = await db.select<{ filled: number }[]>(
+    "SELECT EXISTS(SELECT 1 FROM events) OR EXISTS(SELECT 1 FROM people) OR EXISTS(SELECT 1 FROM marks) AS filled",
+  );
+  if (!filled) return;
+
   await runBackup(await resolveBackupDir(), Number(backupKeepStore.get() || 0));
 }

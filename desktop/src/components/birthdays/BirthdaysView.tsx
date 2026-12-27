@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { motion } from "motion/react";
 import { Cake } from "lucide-react";
 import { SectionCap } from "@/components/ui/SectionCap";
@@ -46,16 +45,11 @@ export function BirthdaysView({
 }) {
   // Реактивный «сегодня»: в полночь именинник сам уезжает из «Сегодня» в «Ближайшие».
   useTodayISO();
-  const { today, upcoming } = useMemo(() => {
-    const sorted = [...people].sort(
-      (a, b) =>
-        daysUntilBirthday(a.birth_date) - daysUntilBirthday(b.birth_date) || a.id - b.id,
-    );
-    return {
-      today: sorted.filter((p) => daysUntilBirthday(p.birth_date) === 0),
-      upcoming: sorted.filter((p) => daysUntilBirthday(p.birth_date) !== 0),
-    };
-  }, [people]);
+  const sorted = [...people].sort(
+    (a, b) => daysUntilBirthday(a.birth_date) - daysUntilBirthday(b.birth_date) || a.id - b.id,
+  );
+  const today = sorted.filter((p) => daysUntilBirthday(p.birth_date) === 0);
+  const upcoming = sorted.filter((p) => daysUntilBirthday(p.birth_date) !== 0);
 
   if (people.length === 0) {
     return (
