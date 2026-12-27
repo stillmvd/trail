@@ -70,7 +70,7 @@ function CalCaption({ calendarMonth, minDate, maxDate }: MonthCaptionProps & { m
           {years.map((y) => (
             <button
               key={y}
-              ref={y === year ? (el) => el?.scrollIntoView({ block: "center" }) : undefined}
+              ref={y === year ? (el) => void el?.scrollIntoView({ block: "center" }) : undefined}
               type="button"
               onClick={() => {
                 go(new Date(y, date.getMonth(), 1));
