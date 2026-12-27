@@ -29,100 +29,146 @@
 
       @font-face {
         font-family: "Gilroy";
-        src: url("/src/fonts/Gilroy-Medium.woff2") format("woff2");
-        font-weight: 500;
-        font-style: normal;
+        src: url("/src/fonts/Gilroy-Regular.woff2") format("woff2");
+        font-weight: 400;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "Gilroy";
+        src: url("/src/fonts/Gilroy-Bold.woff2") format("woff2");
+        font-weight: 700;
         font-display: block;
       }
 
       #splash {
+        --ground: oklch(0% 0 0);
+        --ink: oklch(100% 0 0);
+        --soft: rgb(255 255 255 / 66%);
+        --path: oklch(96.84% 0.2067 109.71);
+        --spark: var(--path);
+        --fill: linear-gradient(155deg, rgb(255 255 255 / 24%), rgb(255 255 255 / 5%) 48%, rgb(255 255 255 / 14%));
+        --rim: linear-gradient(
+          150deg,
+          rgb(255 255 255 / 85%),
+          rgb(255 255 255 / 10%) 36%,
+          rgb(255 255 255 / 7%) 62%,
+          rgb(255 255 255 / 55%)
+        );
+        --depth:
+          inset 0 12px 22px -10px rgb(255 255 255 / 38%), inset 0 -16px 28px -14px rgb(255 255 255 / 26%),
+          inset 0 0 26px rgb(255 255 255 / 8%), 0 30px 70px rgb(0 0 0 / 50%);
         position: fixed;
         inset: 0;
         z-index: 9999;
+      }
+      html[data-theme="light"] #splash {
+        --ground: oklch(95.5% 0 0);
+        --ink: oklch(0% 0 0);
+        --soft: rgb(0 0 0 / 66%);
+        --path: oklch(52% 0.14 109.71);
+        --spark: oklch(82% 0.18 106);
+        --fill: linear-gradient(155deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 34%) 50%, rgb(255 255 255 / 72%));
+        --rim: linear-gradient(150deg, #fff, rgb(255 255 255 / 40%) 36%, rgb(0 0 0 / 9%) 66%, #fff);
+        --depth:
+          inset 0 12px 22px -10px #fff, inset 0 -16px 28px -14px rgb(255 255 255 / 90%), inset 0 0 26px rgb(0 0 0 / 4%),
+          0 0 0 1px rgb(0 0 0 / 5%), 0 26px 54px rgb(0 0 0 / 16%);
+      }
+      .splash-body {
         display: flex;
+        height: 100%;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 22px;
-        background: inherit;
-        transition:
-          opacity 320ms cubic-bezier(0.2, 0, 0, 1),
-          transform 320ms cubic-bezier(0.2, 0, 0, 1);
-      }
-      #splash.splash-out {
-        opacity: 0;
-        transform: scale(1.03);
-        pointer-events: none;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: "Gilroy", "Segoe UI", system-ui, sans-serif;
       }
 
       .splash-mark {
-        animation: splash-in 520ms cubic-bezier(0.2, 0, 0, 1) both;
-      }
-      .splash-name {
-        font-family: "Gilroy", "Segoe UI", system-ui, sans-serif;
-        font-size: 15px;
-        font-weight: 500;
-        letter-spacing: 0.34em;
-        text-indent: 0.34em;
-        text-transform: uppercase;
-        color: oklch(65% 0 0);
-        animation: splash-in 520ms cubic-bezier(0.2, 0, 0, 1) 90ms both;
-      }
-      .splash-bar {
         position: relative;
-        width: 132px;
-        height: 2px;
-        overflow: hidden;
-        border-radius: 2px;
-        background: oklch(100% 0 0 / 0.12);
-        animation: splash-in 520ms cubic-bezier(0.2, 0, 0, 1) 150ms both;
+        width: 164px;
+        height: 164px;
+        margin-bottom: 38px;
+        border-radius: 50%;
+        background: var(--fill);
+        box-shadow: var(--depth);
+        color: var(--path);
+        animation: splash-in 640ms cubic-bezier(0.2, 0, 0, 1) both;
       }
-      html[data-theme="light"] .splash-name {
-        color: oklch(45% 0 0);
+      .splash-mark svg {
+        display: block;
+        filter: drop-shadow(0 3px 7px rgb(0 0 0 / 30%));
       }
-      html[data-theme="light"] .splash-bar {
-        background: oklch(0% 0 0 / 0.12);
+      .splash-mark::before,
+      .splash-light {
+        position: absolute;
+        inset: 0;
+        padding: 1.5px;
+        border-radius: 50%;
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
       }
-      .splash-bar::after {
+      .splash-mark::before {
+        content: "";
+        background: var(--rim);
+      }
+      .splash-light {
+        inset: -1px;
+        padding: 4px;
+      }
+      .splash-light::before {
         content: "";
         position: absolute;
-        inset: 0 auto;
-        width: 42%;
-        height: 100%;
-        border-radius: 2px;
-        background: oklch(96.84% 0.2067 109.71);
-        animation: splash-sweep 1100ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(transparent 45%, var(--spark) 92%, transparent 97%);
+        animation: splash-spin 1300ms linear infinite;
+      }
+      .splash-date {
+        font-size: 34px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        animation: splash-in 640ms cubic-bezier(0.2, 0, 0, 1) 90ms both;
+      }
+      .splash-day {
+        margin-top: 4px;
+        font-size: 18px;
+        line-height: 1.3;
+        color: var(--soft);
+        animation: splash-in 640ms cubic-bezier(0.2, 0, 0, 1) 90ms both;
+      }
+
+      #splash-wave {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 10000;
+        background-size: 100% 100%;
+        backdrop-filter: url(#splash-bend);
+        pointer-events: none;
       }
 
       @keyframes splash-in {
         from {
           opacity: 0;
-          transform: translateY(6px) scale(0.94);
-        }
-        to {
-          opacity: 1;
-          transform: none;
+          transform: scale(0.94);
         }
       }
-      @keyframes splash-sweep {
-        0% {
-          transform: translateX(-110%);
-        }
-        100% {
-          transform: translateX(348%);
+      @keyframes splash-spin {
+        to {
+          transform: rotate(1turn);
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
         .splash-mark,
-        .splash-name,
-        .splash-bar {
-          animation-duration: 1ms;
-          animation-delay: 0ms;
-        }
-        .splash-bar::after {
+        .splash-date,
+        .splash-day {
           animation: none;
-          transform: none;
+        }
+        .splash-light {
+          display: none;
         }
       }
     </style>
@@ -131,10 +177,22 @@
   <body>
     <div id="root"></div>
     <div id="splash">
-      <svg class="splash-mark" width="88" height="88" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#FFFF1E"/><g transform="translate(-13.461 -7.492) scale(1.3426)"><path d="M33.79 36.02L33.92 36.00L34.04 35.97L34.17 35.94L34.30 35.91L34.43 35.87L34.55 35.83L34.68 35.78L34.81 35.73L34.93 35.68L35.06 35.62L35.18 35.56L35.30 35.49L35.42 35.42L35.54 35.34L35.66 35.26L35.78 35.18L35.89 35.09L36.01 35.00L36.12 34.91L36.23 34.81L36.33 34.70L36.44 34.60L36.54 34.49L36.64 34.37L36.73 34.26L36.82 34.14L36.91 34.01L37.00 33.88L37.08 33.75L37.16 33.62L37.24 33.48L37.31 33.34L37.38 33.20L37.44 33.05L37.51 32.90L37.56 32.75L37.61 32.60L37.66 32.44L37.71 32.28L37.75 32.12L37.78 31.96L37.81 31.79L37.84 31.63L37.86 31.46L37.87 31.29L37.88 31.12L37.89 30.95L37.89 30.77L37.89 30.60L37.88 30.43L37.86 30.25L37.84 30.07L37.82 29.90L37.79 29.72L37.75 29.55L37.71 29.37L37.66 29.20L37.61 29.02L37.55 28.85L37.49 28.67L37.42 28.50L37.35 28.33L37.27 28.16L37.19 27.99L37.10 27.83L37.00 27.66L36.90 27.50L36.80 27.34L36.69 27.18L36.57 27.03L36.45 26.87L36.33 26.72L36.20 26.58L36.06 26.43L35.92 26.29L35.78 26.16L35.63 26.02L35.47 25.89L35.32 25.77L35.15 25.65L34.99 25.53L34.82 25.42L34.64 25.31L34.46 25.20L34.28 25.11L34.09 25.01L33.90 24.92L33.71 24.84L33.52 24.76L33.32 24.69L33.11 24.62L32.91 24.56L32.70 24.50L32.49 24.45L32.28 24.41L32.06 24.37L31.85 24.34L31.63 24.31L31.41 24.29L31.19 24.28L30.97 24.27L30.74 24.27L30.52 24.27L30.29 24.29L30.07 24.30L29.84 24.33L29.61 24.36L29.39 24.40L29.16 24.45L28.94 24.50L28.71 24.56L28.49 24.62L28.27 24.69L28.05 24.77L27.83 24.86L27.61 24.95L27.39 25.05L27.18 25.15L26.97 25.27L26.76 25.39L26.55 25.51L26.35 25.64L26.15 25.78L25.95 25.92L25.76 26.07L25.57 26.23L25.38 26.39L25.20 26.56L25.02 26.74L24.85 26.92L24.68 27.10L24.51 27.29L24.35 27.49L24.20 27.69L24.05 27.90L23.91 28.11L23.77 28.33L23.64 28.55L23.51 28.77L23.39 29.00L23.28 29.24L23.17 29.48L23.07 29.72L22.98 29.96L22.89 30.21L22.81 30.47L22.74 30.72L22.67 30.98L22.61 31.24L22.56 31.51L22.52 31.77L22.48 32.04L22.45 32.31L22.43 32.58L22.42 32.86L22.41 33.13L22.42 33.40L22.43 33.68L22.45 33.96L22.47 34.23L22.51 34.51L22.55 34.79L22.60 35.07L22.66 35.34L22.73 35.62L22.80 35.89L22.88 36.16L22.97 36.43L23.07 36.70L23.18 36.97L23.30 37.23L23.42 37.50L23.55 37.76L23.69 38.01L23.84 38.27L23.99 38.51L24.15 38.76L24.32 39.00L24.50 39.24L24.68 39.47L24.87 39.70L25.07 39.93L25.28 40.14L25.49 40.36L25.71 40.57L25.93 40.77L26.17 40.96L26.40 41.15L26.65 41.34L26.90 41.52L27.15 41.69L27.42 41.85L27.68 42.01L27.95 42.16L28.23 42.30L28.51 42.43L28.80 42.56L29.09 42.68L29.39 42.79L29.69 42.89L29.99 42.98L30.29 43.07L30.60 43.15L30.92 43.22L31.23 43.28L31.55 43.33L31.87 43.37L32.19 43.40L32.51 43.42L32.84 43.44L33.17 43.44L33.49 43.44L33.82 43.43L34.15 43.40L34.48 43.37L34.81 43.33L35.14 43.28L35.46 43.22L35.79 43.15L36.12 43.07L36.44 42.98L36.76 42.88L37.08 42.77L37.40 42.65L37.71 42.52L38.03 42.39L38.34 42.24L38.64 42.09L38.94 41.92L39.24 41.75L39.53 41.57L39.82 41.38L40.11 41.18L40.39 40.97L40.66 40.75L40.93 40.53L41.19 40.29L41.45 40.05L41.70 39.80L41.94 39.55L42.18 39.28L42.41 39.01L42.63 38.73L42.84 38.44L43.05 38.15L43.25 37.85L43.44 37.55L43.63 37.23L43.80 36.92L43.97 36.59L44.12 36.26L44.27 35.93L44.41 35.59L44.54 35.25L44.66 34.90L44.77 34.55L44.87 34.19L44.96 33.83L45.04 33.47L45.11 33.10L45.17 32.73L45.22 32.36L45.25 31.99L45.28 31.61L45.30 31.23L45.31 30.85L45.30 30.48L45.29 30.09L45.26 29.71L45.22 29.33L45.18 28.95L45.12 28.57L45.05 28.19L44.97 27.82L44.87 27.44L44.77 27.07L44.66 26.69L44.53 26.32L44.40 25.96L44.25 25.59L44.10 25.23L43.93 24.88L43.75 24.52L43.56 24.18L43.37 23.83L43.16 23.49L42.94 23.16L42.71 22.83L42.47 22.51L42.22 22.20L41.96 21.89L41.70 21.59L41.42 21.29L41.14 21.00L40.84 20.72L40.54 20.45L40.23 20.18L39.91 19.93L39.58 19.68L39.25 19.44L39.10 19.33L38.96 19.21L38.81 19.09L38.66 18.98L38.51 18.87L38.36 18.75L38.21 18.64L38.06 18.53L37.91 18.42L37.76 18.31L37.61 18.20L37.45 18.09L37.30 17.98L37.14 17.88L36.99 17.77L36.83 17.66L36.68 17.56L36.52 17.46L36.36 17.35L36.21 17.25L36.05 17.15L35.89 17.05L35.73 16.95L35.57 16.85L35.41 16.75L35.25 16.66L35.09 16.56L34.93 16.46L34.76 16.37L34.60 16.28L34.44 16.18L34.27 16.09L34.11 16.00L33.94 15.91L33.78 15.82L33.61 15.73L33.45 15.64L33.28 15.56L33.11 15.47L32.94 15.38" fill="none" stroke="#000000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32.94" cy="15.38" r="4.59" fill="#000000"/></g></svg>
-      <div class="splash-name">Trail</div>
-      <div class="splash-bar"></div>
+      <div class="splash-body">
+        <div class="splash-mark" aria-hidden="true">
+          <svg width="164" height="164" viewBox="0 0 64 64" fill="none"><g transform="translate(-13.461 -7.492) scale(1.3426)"><path d="M33.79 36.02L33.92 36.00L34.04 35.97L34.17 35.94L34.30 35.91L34.43 35.87L34.55 35.83L34.68 35.78L34.81 35.73L34.93 35.68L35.06 35.62L35.18 35.56L35.30 35.49L35.42 35.42L35.54 35.34L35.66 35.26L35.78 35.18L35.89 35.09L36.01 35.00L36.12 34.91L36.23 34.81L36.33 34.70L36.44 34.60L36.54 34.49L36.64 34.37L36.73 34.26L36.82 34.14L36.91 34.01L37.00 33.88L37.08 33.75L37.16 33.62L37.24 33.48L37.31 33.34L37.38 33.20L37.44 33.05L37.51 32.90L37.56 32.75L37.61 32.60L37.66 32.44L37.71 32.28L37.75 32.12L37.78 31.96L37.81 31.79L37.84 31.63L37.86 31.46L37.87 31.29L37.88 31.12L37.89 30.95L37.89 30.77L37.89 30.60L37.88 30.43L37.86 30.25L37.84 30.07L37.82 29.90L37.79 29.72L37.75 29.55L37.71 29.37L37.66 29.20L37.61 29.02L37.55 28.85L37.49 28.67L37.42 28.50L37.35 28.33L37.27 28.16L37.19 27.99L37.10 27.83L37.00 27.66L36.90 27.50L36.80 27.34L36.69 27.18L36.57 27.03L36.45 26.87L36.33 26.72L36.20 26.58L36.06 26.43L35.92 26.29L35.78 26.16L35.63 26.02L35.47 25.89L35.32 25.77L35.15 25.65L34.99 25.53L34.82 25.42L34.64 25.31L34.46 25.20L34.28 25.11L34.09 25.01L33.90 24.92L33.71 24.84L33.52 24.76L33.32 24.69L33.11 24.62L32.91 24.56L32.70 24.50L32.49 24.45L32.28 24.41L32.06 24.37L31.85 24.34L31.63 24.31L31.41 24.29L31.19 24.28L30.97 24.27L30.74 24.27L30.52 24.27L30.29 24.29L30.07 24.30L29.84 24.33L29.61 24.36L29.39 24.40L29.16 24.45L28.94 24.50L28.71 24.56L28.49 24.62L28.27 24.69L28.05 24.77L27.83 24.86L27.61 24.95L27.39 25.05L27.18 25.15L26.97 25.27L26.76 25.39L26.55 25.51L26.35 25.64L26.15 25.78L25.95 25.92L25.76 26.07L25.57 26.23L25.38 26.39L25.20 26.56L25.02 26.74L24.85 26.92L24.68 27.10L24.51 27.29L24.35 27.49L24.20 27.69L24.05 27.90L23.91 28.11L23.77 28.33L23.64 28.55L23.51 28.77L23.39 29.00L23.28 29.24L23.17 29.48L23.07 29.72L22.98 29.96L22.89 30.21L22.81 30.47L22.74 30.72L22.67 30.98L22.61 31.24L22.56 31.51L22.52 31.77L22.48 32.04L22.45 32.31L22.43 32.58L22.42 32.86L22.41 33.13L22.42 33.40L22.43 33.68L22.45 33.96L22.47 34.23L22.51 34.51L22.55 34.79L22.60 35.07L22.66 35.34L22.73 35.62L22.80 35.89L22.88 36.16L22.97 36.43L23.07 36.70L23.18 36.97L23.30 37.23L23.42 37.50L23.55 37.76L23.69 38.01L23.84 38.27L23.99 38.51L24.15 38.76L24.32 39.00L24.50 39.24L24.68 39.47L24.87 39.70L25.07 39.93L25.28 40.14L25.49 40.36L25.71 40.57L25.93 40.77L26.17 40.96L26.40 41.15L26.65 41.34L26.90 41.52L27.15 41.69L27.42 41.85L27.68 42.01L27.95 42.16L28.23 42.30L28.51 42.43L28.80 42.56L29.09 42.68L29.39 42.79L29.69 42.89L29.99 42.98L30.29 43.07L30.60 43.15L30.92 43.22L31.23 43.28L31.55 43.33L31.87 43.37L32.19 43.40L32.51 43.42L32.84 43.44L33.17 43.44L33.49 43.44L33.82 43.43L34.15 43.40L34.48 43.37L34.81 43.33L35.14 43.28L35.46 43.22L35.79 43.15L36.12 43.07L36.44 42.98L36.76 42.88L37.08 42.77L37.40 42.65L37.71 42.52L38.03 42.39L38.34 42.24L38.64 42.09L38.94 41.92L39.24 41.75L39.53 41.57L39.82 41.38L40.11 41.18L40.39 40.97L40.66 40.75L40.93 40.53L41.19 40.29L41.45 40.05L41.70 39.80L41.94 39.55L42.18 39.28L42.41 39.01L42.63 38.73L42.84 38.44L43.05 38.15L43.25 37.85L43.44 37.55L43.63 37.23L43.80 36.92L43.97 36.59L44.12 36.26L44.27 35.93L44.41 35.59L44.54 35.25L44.66 34.90L44.77 34.55L44.87 34.19L44.96 33.83L45.04 33.47L45.11 33.10L45.17 32.73L45.22 32.36L45.25 31.99L45.28 31.61L45.30 31.23L45.31 30.85L45.30 30.48L45.29 30.09L45.26 29.71L45.22 29.33L45.18 28.95L45.12 28.57L45.05 28.19L44.97 27.82L44.87 27.44L44.77 27.07L44.66 26.69L44.53 26.32L44.40 25.96L44.25 25.59L44.10 25.23L43.93 24.88L43.75 24.52L43.56 24.18L43.37 23.83L43.16 23.49L42.94 23.16L42.71 22.83L42.47 22.51L42.22 22.20L41.96 21.89L41.70 21.59L41.42 21.29L41.14 21.00L40.84 20.72L40.54 20.45L40.23 20.18L39.91 19.93L39.58 19.68L39.25 19.44L39.10 19.33L38.96 19.21L38.81 19.09L38.66 18.98L38.51 18.87L38.36 18.75L38.21 18.64L38.06 18.53L37.91 18.42L37.76 18.31L37.61 18.20L37.45 18.09L37.30 17.98L37.14 17.88L36.99 17.77L36.83 17.66L36.68 17.56L36.52 17.46L36.36 17.35L36.21 17.25L36.05 17.15L35.89 17.05L35.73 16.95L35.57 16.85L35.41 16.75L35.25 16.66L35.09 16.56L34.93 16.46L34.76 16.37L34.60 16.28L34.44 16.18L34.27 16.09L34.11 16.00L33.94 15.91L33.78 15.82L33.61 15.73L33.45 15.64L33.28 15.56L33.11 15.47L32.94 15.38" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32.94" cy="15.38" r="4.59" fill="currentColor"/></g></svg>
+          <span class="splash-light"></span>
+        </div>
+        <div class="splash-date"></div>
+        <div class="splash-day"></div>
+      </div>
     </div>
+    <script>
+      (function () {
+        var now = new Date();
+        document.querySelector(".splash-date").textContent = now.toLocaleDateString("ru", { day: "numeric", month: "long" });
+        document.querySelector(".splash-day").textContent = now.toLocaleDateString("ru", { weekday: "long" });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
