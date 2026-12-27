@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { todayISO } from "@/lib/dates";
+import { todayISO } from "./dates";
 
+// Один секундный тикер на всё приложение: переход дня в полночь.
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | null = null;
 

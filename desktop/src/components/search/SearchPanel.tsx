@@ -42,18 +42,6 @@ export function SearchPanel({
 
   useBack(open, onClose);
 
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.stopImmediatePropagation();
-        onClose();
-      }
-    }
-    document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, [open, onClose]);
-
   const flatCategories = categories.flatMap((c) => [c, ...c.children]);
 
   const toggleCategory = (id: number) => {

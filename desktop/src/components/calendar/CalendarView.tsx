@@ -28,6 +28,7 @@ import {
 } from "@/lib/filter";
 import { BIRTH_DATE } from "@/lib/constants";
 import { isFuture } from "@/lib/duration";
+import { useTodayISO } from "@/lib/clock";
 import { holidayName } from "@/lib/holidays";
 import { getNonWorkingISO } from "@/lib/workcalendar";
 import type { TimelineEvent } from "@/db/queries/events";
@@ -463,7 +464,8 @@ export function CalendarView({
   markTypes?: MarkType[];
   onToggleMark?: (type: MarkType, iso: string) => void;
 }) {
-  const today = useMemo(() => new Date(), []);
+  const todayKey = useTodayISO();
+  const today = useMemo(() => parseISO(todayKey), [todayKey]);
   // Верхняя граница навигации/создания: сегодня + горизонт будущего.
   const limit = useMemo(() => {
     const d = new Date(today);
@@ -475,7 +477,6 @@ export function CalendarView({
   const dayIndex = useMemo(() => buildDayIndex(events, filter), [events, filter]);
   const markIndex = useMemo(() => buildMarkIndex(marks, filter), [marks, filter]);
   const birthdayIndex = useMemo(() => buildBirthdayIndex(people), [people]);
-  const todayKey = format(today, "yyyy-MM-dd");
   const trackers = useMemo(
     () => markTypes.map((type) => ({ type, marked: marks.some((m) => m.date === todayKey && m.type_id === type.id) })),
     [markTypes, marks, todayKey],
@@ -489,16 +490,9 @@ export function CalendarView({
   useEffect(() => {
     if (loadedYears.current.has(displayYear)) return;
     loadedYears.current.add(displayYear);
-    let cancelled = false;
     getNonWorkingISO(displayYear)
-      .then((iso) => {
-        if (cancelled) return;
-        setNonWork((prev) => new Map(prev).set(displayYear, iso ? new Set(iso) : null));
-      })
+      .then((iso) => setNonWork((prev) => new Map(prev).set(displayYear, iso ? new Set(iso) : null)))
       .catch(() => loadedYears.current.delete(displayYear));
-    return () => {
-      cancelled = true;
-    };
   }, [displayYear]);
 
   const dayKind = useCallback(
@@ -612,6 +606,7 @@ export function CalendarView({
         <div ref={cardRef} className="tl-calendar tl-calendar-lg w-full max-w-[1500px]">
         <CalendarContext.Provider value={ctx}>
           <DayPicker
+            today={today}
             month={month}
             onMonthChange={setMonth}
             locale={ru}

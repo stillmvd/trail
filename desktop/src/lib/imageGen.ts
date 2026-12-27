@@ -1,8 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
-import { fetch } from "@tauri-apps/plugin-http";
 import { getSetting } from "@/db/queries/settings";
 import { createLocalStore } from "./localStore";
-import { apiError, OPENROUTER_CHAT_URL, openRouterKeyStore, postJson } from "./openrouter";
+import { apiError, OPENROUTER_CHAT_URL, openRouterKeyStore, postJson, request } from "./openrouter";
 
 export type ImageProvider = "comfyui" | "cloudflare" | "openrouter";
 
@@ -125,6 +124,10 @@ const NO_ORIGIN = { Origin: "" };
 
 const COMFY_BOOT_MS = 2 * 60_000;
 
+const PING_MS = 5_000;
+const COMFY_REQUEST_MS = 60_000;
+const GENERATE_MS = 2 * 60_000;
+
 export async function renderImage(
   scene: string,
   styleId: string,
@@ -232,11 +235,12 @@ export async function stopComfy(): Promise<void> {
 export async function releaseImageModels(): Promise<void> {
   if (imageProviderStore.get() !== "comfyui") return;
   if (!(await invoke<boolean>("comfy_running").catch(() => false))) return;
-  await fetch(`${comfyBase()}/free`, {
+  const init = {
     method: "POST",
     headers: { ...NO_ORIGIN, "Content-Type": "application/json" },
     body: JSON.stringify({ unload_models: true, free_memory: true }),
-  }).catch(() => {});
+  };
+  await request(`${comfyBase()}/free`, init, COMFY_REQUEST_MS, async () => {}).catch(() => {});
 }
 
 export function sceneModelLabel(): string {
@@ -251,7 +255,7 @@ function comfyBase() {
 
 async function comfyAlive(base: string): Promise<boolean> {
   try {
-    return (await fetch(`${base}/system_stats`, { headers: NO_ORIGIN, connectTimeout: 1500 })).ok;
+    return await request(`${base}/system_stats`, { headers: NO_ORIGIN, connectTimeout: 1500 }, PING_MS, async (res) => res.ok);
   } catch {
     return false;
   }
@@ -315,10 +319,10 @@ async function askScene(system: string, entry: string): Promise<string | null> {
       token &&
       (async () => (await postJson(cfUrl(account, CF_LLM), token, { messages }))?.result?.response),
     async () => {
-      const models = await (await fetch(`${LOCAL_LLM_URL}/models`, { headers: NO_ORIGIN })).json();
+      const models = await request(`${LOCAL_LLM_URL}/models`, { headers: NO_ORIGIN }, PING_MS, (r) => r.json());
       const model: string | undefined = models?.data?.find((m: { id: string }) => !/embed/i.test(m.id))?.id;
       if (!model) return null;
-      const res = await fetch(`${LOCAL_LLM_URL}/chat/completions`, {
+      const init = {
         method: "POST",
         headers: { ...NO_ORIGIN, "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -328,8 +332,9 @@ async function askScene(system: string, entry: string): Promise<string | null> {
             : messages,
           ttl: 60,
         }),
-      });
-      return (await res.json())?.choices?.[0]?.message?.content;
+      };
+      const res = await request(`${LOCAL_LLM_URL}/chat/completions`, init, GENERATE_MS, (r) => r.json());
+      return res?.choices?.[0]?.message?.content;
     },
   ];
   for (const attempt of attempts) {
@@ -374,28 +379,26 @@ async function runComfy(base: string, prompt: string): Promise<File> {
     10: { class_type: "PreviewImage", inputs: { images: ["9", 0] } },
   };
 
-  let queued: Response;
-  try {
-    queued = await fetch(`${base}/prompt`, {
-      method: "POST",
-      headers: { ...NO_ORIGIN, "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: workflow }),
-    });
-  } catch {
+  const init = {
+    method: "POST",
+    headers: { ...NO_ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt: workflow }),
+  };
+  const queued = await request(`${base}/prompt`, init, COMFY_REQUEST_MS, (r) => r.json()).catch(() => {
     throw new Error(`ComfyUI не отвечает по адресу ${base}`);
-  }
-  const { prompt_id: id, node_errors: nodeErrors } = await queued.json();
+  });
+  const { prompt_id: id, node_errors: nodeErrors } = queued;
   if (!id) throw new Error(`ComfyUI отклонил задачу: ${JSON.stringify(nodeErrors).slice(0, 200)}`);
 
   const deadline = Date.now() + 5 * 60_000;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 1000));
-    const history = (await (await fetch(`${base}/history/${id}`, { headers: NO_ORIGIN })).json())[id];
+    const history = (await request(`${base}/history/${id}`, { headers: NO_ORIGIN }, COMFY_REQUEST_MS, (r) => r.json()))[id];
     if (history?.status?.status_str === "error") throw new Error("ComfyUI не смог сгенерировать картинку");
     const image = history?.outputs?.["10"]?.images?.[0];
     if (!image) continue;
     const query = new URLSearchParams({ filename: image.filename, subfolder: image.subfolder, type: image.type });
-    const blob = await (await fetch(`${base}/view?${query}`, { headers: NO_ORIGIN })).blob();
+    const blob = await request(`${base}/view?${query}`, { headers: NO_ORIGIN }, COMFY_REQUEST_MS, (r) => r.blob());
     return new File([blob], "ai.png", { type: "image/png" });
   }
   throw new Error("ComfyUI не успел за 5 минут");
@@ -409,26 +412,25 @@ async function generateCloudflare(prompt: string): Promise<File> {
   form.append("prompt", prompt);
   form.append("width", String(WIDTH));
   form.append("height", String(HEIGHT));
-  const res = await fetch(cfUrl(account, CF_IMAGE), {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
+  const init = { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form };
+  return request(cfUrl(account, CF_IMAGE), init, GENERATE_MS, async (res) => {
+    const json = await res.json().catch(() => null);
+    const image = json?.result?.image;
+    if (!res.ok || typeof image !== "string") throw new Error(apiError("Cloudflare", res.status, json));
+    return base64ToFile(image);
   });
-  const json = await res.json().catch(() => null);
-  const image = json?.result?.image;
-  if (!res.ok || typeof image !== "string") throw new Error(apiError("Cloudflare", res.status, json));
-  return base64ToFile(image);
 }
 
 async function generateOpenRouter(prompt: string): Promise<File> {
   const key = openRouterKeyStore.get().trim();
   if (!key) throw new Error("Укажите ключ OpenRouter в настройках");
-  const json = await postJson(OPENROUTER_CHAT_URL, key, {
+  const body = {
     model: OR_IMAGE,
     messages: [{ role: "user", content: prompt }],
     modalities: ["image"],
     image_config: { aspect_ratio: "16:9" },
-  });
+  };
+  const json = await postJson(OPENROUTER_CHAT_URL, key, body, GENERATE_MS);
   const url = json?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
   if (typeof url !== "string") throw new Error("OpenRouter не вернул картинку");
   return base64ToFile(url);

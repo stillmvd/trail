@@ -434,6 +434,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
         event,
         {
           category_id: cat?.id ?? null,
+          category_parent_id: cat?.parent_id ?? null,
           category_name: cat?.name ?? null,
           category_icon: cat?.icon ?? null,
           category_color: cat?.color ?? null,

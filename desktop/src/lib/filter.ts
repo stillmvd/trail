@@ -22,17 +22,18 @@ export function isFilterActive(filter: EventFilter): boolean {
   );
 }
 
+const normalize = (text: string) => text.toLowerCase().replace(/ё/g, "е");
+
 export function matchesFilter(event: TimelineEvent, filter: EventFilter): boolean {
-  const query = filter.query.trim().toLowerCase();
+  const query = normalize(filter.query.trim());
   if (query) {
-    const inTitle = event.title.toLowerCase().includes(query);
-    const inDescription = (event.description ?? "").toLowerCase().includes(query);
+    const inTitle = normalize(event.title).includes(query);
+    const inDescription = normalize(event.description ?? "").includes(query);
     if (!inTitle && !inDescription) return false;
   }
   if (filter.categoryIds.length > 0) {
-    if (event.category_id === null || !filter.categoryIds.includes(event.category_id)) {
-      return false;
-    }
+    const own = [event.category_id, event.category_parent_id];
+    if (!filter.categoryIds.some((id) => own.includes(id))) return false;
   }
   if (filter.significance.length > 0) {
     if (!filter.significance.includes(event.significance as Significance)) return false;
@@ -43,8 +44,8 @@ export function matchesFilter(event: TimelineEvent, filter: EventFilter): boolea
 // Отметки ищем по имени типа. Категории и значимость относятся к событиям —
 // при активных таких фильтрах отметки скрываем (у них нет ни категории, ни уровня).
 export function matchesMarkFilter(mark: Mark, filter: EventFilter): boolean {
-  const query = filter.query.trim().toLowerCase();
-  if (query && !mark.type_name.toLowerCase().includes(query)) return false;
+  const query = normalize(filter.query.trim());
+  if (query && !normalize(mark.type_name).includes(query)) return false;
   if (filter.categoryIds.length > 0) return false;
   if (filter.significance.length > 0) return false;
   return true;

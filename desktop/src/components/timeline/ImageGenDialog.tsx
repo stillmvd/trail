@@ -179,7 +179,7 @@ export function ImageGenDialog({
   const canDismiss = useCallback(() => !dirty.current, []);
 
   return (
-    <Dialog open={open} onClose={onClose} canDismiss={canDismiss} escapeCapture title="Картинка для события" width={960} zIndex={95}>
+    <Dialog open={open} onClose={onClose} canDismiss={canDismiss} title="Картинка для события" width={960} zIndex={95}>
       {open && (
         <ImageGenBody subject={subject} applyLabel={applyLabel} dirtyRef={dirty} onClose={onClose} onApply={onApply} />
       )}

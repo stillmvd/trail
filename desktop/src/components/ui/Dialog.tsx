@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useBack } from "@/lib/back";
 import { nudge } from "@/lib/nudge";
@@ -11,7 +11,6 @@ export function Dialog({
   width = 460,
   zIndex = 90,
   canDismiss,
-  escapeCapture = false,
   children,
 }: {
   open: boolean;
@@ -20,28 +19,15 @@ export function Dialog({
   width?: number;
   zIndex?: number;
   canDismiss?: () => boolean;
-  escapeCapture?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const onDismiss = useCallback(() => {
+  const onDismiss = () => {
     if (!canDismiss || canDismiss()) return onClose();
     nudge(panel.current);
-  }, [canDismiss, onClose]);
+  };
 
   useBack(open, onDismiss);
-
-  useEffect(() => {
-    if (!open) return;
-    const target = escapeCapture ? window : document;
-    const onKey = (e: Event) => {
-      if ((e as KeyboardEvent).key !== "Escape") return;
-      if (escapeCapture) e.stopPropagation();
-      onDismiss();
-    };
-    target.addEventListener("keydown", onKey, escapeCapture);
-    return () => target.removeEventListener("keydown", onKey, escapeCapture);
-  }, [open, onDismiss, escapeCapture]);
 
   return (
     <Overlay open={open} width={width} zIndex={zIndex} panel={panel} onDismiss={onDismiss} className="max-h-[85vh]">

@@ -8,6 +8,7 @@ import { LayerToggle } from "./LayerToggle";
 import { TimelineControls } from "./TimelineControls";
 import { PX_PER_DAY_MAX, useViewport } from "./useViewport";
 import { MS_PER_DAY, xToMs } from "@/lib/projection";
+import { useTodayISO } from "@/lib/clock";
 import { msToISO, isoToMs } from "@/lib/dates";
 import { timelineLayerStore, isPeriod } from "@/lib/timelineLayer";
 import { TIMELINE_MIN_DATE, TIMELINE_MAX_DATE } from "@/lib/constants";
@@ -43,6 +44,7 @@ export function TimelineStage({
   const { viewport, lod, zoomAt, zoomStep, panByPixels, setAnchored, centerToday, centerToMs } = useViewport(
     size.width,
   );
+  const today = useTodayISO();
 
   const handleEventClick = (event: TimelineEvent) => onEventOpen(event);
 
@@ -175,7 +177,7 @@ export function TimelineStage({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
     >
-      <GridCanvas viewport={viewport} width={size.width} height={size.height} lod={lod} />
+      <GridCanvas viewport={viewport} width={size.width} height={size.height} lod={lod} today={today} />
       <AnimatePresence initial={false}>
         {layer === "events" ? (
           <EventLayer

@@ -1,5 +1,5 @@
 import { eventSurface } from "@/components/events/useEventSurface";
-import { createElement, useEffect } from "react";
+import { createElement } from "react";
 import { ImageIcon, Trash2, Plus, X } from "lucide-react";
 import { formatFullRu, formatDayMonthRu } from "@/lib/dates";
 import { eventsWord } from "@/lib/duration";
@@ -52,13 +52,6 @@ export function DayEventsDialog({
   const showLabels = groupsCount >= 2;
 
   useBack(open, onClose);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   return (
     <Overlay open={open} width={568} zIndex={86} onDismiss={onClose} className="max-h-[80vh]">

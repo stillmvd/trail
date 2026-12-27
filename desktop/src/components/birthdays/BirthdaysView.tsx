@@ -4,7 +4,7 @@ import { Cake } from "lucide-react";
 import { SectionCap } from "@/components/ui/SectionCap";
 import { appear } from "@/lib/appear";
 import { BirthdayCard } from "./BirthdayCard";
-import { useTodayISO } from "@/components/tracking/clock";
+import { useTodayISO } from "@/lib/clock";
 import { daysUntilBirthday } from "@/lib/birthday";
 import type { Person } from "@/db/queries/people";
 
