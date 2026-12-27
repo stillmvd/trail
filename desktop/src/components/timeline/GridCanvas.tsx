@@ -94,12 +94,13 @@ function drawLodLayer(d: DrawCtx, lod: Lod, alpha: number) {
       if (labeled) label(d, String(year), x + 6, LABEL_DY, true);
     }
   } else if (lod === "months") {
+    const step = viewport.pxPerDay * 30 >= 44 ? 1 : 3;
     for (const ms of eachMonthStart(fromMs, toMs)) {
       const iso = msToISO(ms);
       const jan = isJanuary(ms);
       const x = drawTick(d, ms, jan ? 10 : 7);
       if (jan) label(d, formatYear(iso), x + 6, LABEL_DY, true);
-      label(d, formatMonthShortRu(iso), x + 6, jan ? SUBLABEL_DY : LABEL_DY);
+      if (new Date(ms).getUTCMonth() % step === 0) label(d, formatMonthShortRu(iso), x + 6, jan ? SUBLABEL_DY : LABEL_DY);
     }
   } else {
     const ppd = viewport.pxPerDay;

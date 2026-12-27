@@ -2,11 +2,12 @@ import { TimelineStage } from "@/components/timeline/TimelineStage";
 import { loadTimeline } from "@/db/queries/loaders";
 import { useQuery } from "@/lib/useQuery";
 import { useEvents } from "@/components/events/EventsProvider";
-import { filterStore } from "@/lib/search";
+import { filterStore, timelineFocusStore } from "@/lib/search";
 
 export function TimelinePage() {
   const { openView, openDay, openCreate, openMarkMenu } = useEvents();
   const filter = filterStore.use();
+  const focus = timelineFocusStore.use();
   const { data, error } = useQuery(loadTimeline);
 
   if (error) {
@@ -24,6 +25,7 @@ export function TimelinePage() {
       marks={data.marks}
       filter={filter}
       onFilterChange={filterStore.set}
+      focus={focus}
       onCreateAt={openCreate}
       onEventOpen={openView}
       onMarkOpen={openDay}

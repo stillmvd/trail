@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { SearchPanel } from "./SearchPanel";
 import { FilterIndicator } from "./FilterIndicator";
-import { filterStore, searchOpenStore } from "@/lib/search";
+import { filterStore, searchOpenStore, timelineFocusStore } from "@/lib/search";
+import { modeStore } from "@/lib/mode";
 import { EMPTY_FILTER } from "@/lib/filter";
 import { useEvents } from "@/components/events/EventsProvider";
 import { useQuery } from "@/lib/useQuery";
@@ -25,7 +26,8 @@ export function SearchHost() {
       const slash = e.code === "Slash" && !editable && !e.ctrlKey && !e.metaKey && !e.altKey;
       if (!find && !slash) return;
       e.preventDefault();
-      if (!document.querySelector("[aria-modal='true']")) searchOpenStore.set(true);
+      if (searchOpenStore.get()) document.querySelector<HTMLInputElement>("[name='timeline-search']")?.select();
+      else if (!document.querySelector("[aria-modal='true']")) searchOpenStore.set(true);
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -33,6 +35,7 @@ export function SearchHost() {
 
   const handleSelect = (event: TimelineEvent) => {
     searchOpenStore.set(false);
+    if (modeStore.get() === "timeline") timelineFocusStore.set(event);
     openView(event);
   };
 

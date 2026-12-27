@@ -320,7 +320,7 @@ export function EventLayer({
             style={{ left: xOf(highlighted), top: axisY, x: "-50%", y: "-50%", width: 30, height: 30 }}
             initial={{ opacity: 0, scale: 0.5 }}
             animate={{ opacity: [0.9, 0], scale: [0.6, 2.3] }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             transition={{ duration: 1.2, repeat: Infinity, ease: "easeOut" as const }}
           />
         )}

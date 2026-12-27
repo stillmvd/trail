@@ -7,6 +7,7 @@ import { PeriodLayer } from "./PeriodLayer";
 import { LayerToggle } from "./LayerToggle";
 import { TimelineControls } from "./TimelineControls";
 import { PX_PER_DAY_MAX, useViewport } from "./useViewport";
+import { LOD_MIN_ZOOM } from "./lod";
 import { MS_PER_DAY, xToMs } from "@/lib/projection";
 import { useTodayISO } from "@/lib/clock";
 import { msToISO, isoToMs } from "@/lib/dates";
@@ -15,8 +16,11 @@ import { TIMELINE_MIN_DATE, TIMELINE_MAX_DATE } from "@/lib/constants";
 import type { TimelineEvent } from "@/db/queries/events";
 import type { Mark } from "@/db/queries/marks";
 import type { EventFilter } from "@/lib/filter";
+import { getSignificanceMeta } from "@/lib/significance";
+import { timelineFocusStore } from "@/lib/search";
 
 const CLICK_THRESHOLD_PX = 4;
+const HIGHLIGHT_MS = 3600;
 
 export function TimelineStage({
   events,
@@ -32,7 +36,7 @@ export function TimelineStage({
   marks: Mark[];
   filter?: EventFilter;
   onFilterChange?: (filter: EventFilter) => void;
-  focus?: { event: TimelineEvent; token: number } | null;
+  focus?: TimelineEvent | null;
   onCreateAt: (dateISO: string) => void;
   onEventOpen: (event: TimelineEvent) => void;
   onMarkOpen: (dateISO: string) => void;
@@ -108,9 +112,17 @@ export function TimelineStage({
   // Центрирование к событию из результатов поиска — со слоем, где оно видно.
   useEffect(() => {
     if (!focus || size.width <= 0) return;
-    timelineLayerStore.set(isPeriod(focus.event) ? "periods" : "events");
-    centerToMs(isoToMs(focus.event.date));
+    const period = isPeriod(focus);
+    timelineLayerStore.set(period ? "periods" : "events");
+    centerToMs(
+      isoToMs(focus.date) + MS_PER_DAY / 2,
+      period ? 0 : LOD_MIN_ZOOM[getSignificanceMeta(focus.significance).minLodRank],
+    );
+    const timer = setTimeout(() => timelineFocusStore.set(null), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
   }, [focus, centerToMs, size.width]);
+
+  useEffect(() => () => timelineFocusStore.set(null), []);
 
   const pointerActive = useRef(false);
   const dragging = useRef(false);
@@ -189,7 +201,7 @@ export function TimelineStage({
             height={size.height}
             lod={lod}
             filter={filter}
-            highlightId={focus?.event.id ?? null}
+            highlightId={focus?.id ?? null}
             onEventClick={handleEventClick}
             onClusterClick={handleClusterClick}
             onMarkOpen={onMarkOpen}
@@ -203,7 +215,7 @@ export function TimelineStage({
             width={size.width}
             height={size.height}
             filter={filter}
-            highlightId={focus?.event.id ?? null}
+            highlightId={focus?.id ?? null}
             onEventClick={handleEventClick}
           />
         )}

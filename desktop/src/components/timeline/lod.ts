@@ -17,6 +17,8 @@ const DOWN_1 = T_YEARS_MONTHS * (1 - HYSTERESIS);
 const UP_1 = T_MONTHS_DAYS * (1 + HYSTERESIS);
 const DOWN_2 = T_MONTHS_DAYS * (1 - HYSTERESIS);
 
+export const LOD_MIN_ZOOM = [0, UP_0, UP_1];
+
 export function baseLod(pxPerDay: number): Lod {
   if (pxPerDay < T_YEARS_MONTHS) return "years";
   if (pxPerDay < T_MONTHS_DAYS) return "months";

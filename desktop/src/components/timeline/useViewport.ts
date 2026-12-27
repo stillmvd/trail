@@ -81,7 +81,7 @@ export type UseViewportResult = {
   panByPixels: (dx: number) => void;
   setAnchored: (ms: number, x: number, pxPerDay: number) => void;
   centerToday: () => void;
-  centerToMs: (ms: number) => void;
+  centerToMs: (ms: number, minPxPerDay?: number) => void;
 };
 
 export function useViewport(width: number): UseViewportResult {
@@ -161,17 +161,13 @@ export function useViewport(width: number): UseViewportResult {
   );
 
   const centerToMs = useCallback(
-    (ms: number) => {
+    (ms: number, minPxPerDay = 0) => {
       if (width <= 0) return;
       const bounds = currentBounds();
-      setState((prev) =>
-        nextState(
-          prev,
-          { pxPerDay: prev.vp.pxPerDay, originMs: originForAnchor(ms, width / 2, prev.vp.pxPerDay) },
-          width,
-          bounds,
-        ),
-      );
+      setState((prev) => {
+        const pxPerDay = Math.max(prev.vp.pxPerDay, minPxPerDay);
+        return nextState(prev, { pxPerDay, originMs: originForAnchor(ms, width / 2, pxPerDay) }, width, bounds);
+      });
     },
     [width],
   );

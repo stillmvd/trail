@@ -180,7 +180,7 @@ export function PeriodLayer({
             }}
             initial={{ opacity: 0 }}
             animate={{ opacity: [0.9, 0.15] }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             transition={{ duration: 1.1, repeat: Infinity, repeatType: "reverse" as const }}
           />
         )}
