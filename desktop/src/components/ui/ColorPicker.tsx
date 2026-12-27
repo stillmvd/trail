@@ -24,7 +24,7 @@ export function ColorPicker({
               aria-label={color}
               aria-pressed={active}
               onClick={() => onChange(color)}
-              className="grid h-8 w-8 cursor-pointer place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rg-text)]"
+              className="grid h-8 w-8 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rg-text)]"
               style={{ background: color, zIndex: active ? 1 : undefined }}
               initial={false}
               animate={{ scale: active ? 1.22 : 1 }}

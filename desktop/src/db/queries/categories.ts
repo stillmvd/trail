@@ -121,6 +121,13 @@ async function nextSortOrder(db: Database, parentId: number | null): Promise<num
   return (rows[0]?.m ?? 0) + 1;
 }
 
+export async function addCategory(input: Omit<CategoryInput, "sortOrder">): Promise<number> {
+  const sortOrder = await nextSortOrder(await getDb(), input.parentId);
+  const id = await createCategory({ ...input, sortOrder });
+  await shadeGroup(input.parentId);
+  return id;
+}
+
 export async function moveCategory(id: number, parentId: number | null): Promise<void> {
   const db = await getDb();
   const [cat] = await db.select<Category[]>("SELECT * FROM categories WHERE id = ?", [id]);

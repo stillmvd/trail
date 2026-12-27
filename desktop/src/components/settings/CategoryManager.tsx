@@ -10,7 +10,7 @@ import { shadeColor } from "@/lib/colors";
 import {
   listCategories,
   countEventsByCategory,
-  createCategory,
+  addCategory,
   updateCategory,
   deleteCategory,
   reorderCategories,
@@ -118,8 +118,7 @@ export function CategoryManager() {
           if (moved) await shadeGroup(payload.parentId);
           if (cat.parent_id === null) await shadeGroup(cat.id);
         } else {
-          await createCategory({ ...payload, sortOrder: nextOrder(payload.parentId) });
-          await shadeGroup(payload.parentId);
+          await addCategory(payload);
         }
       },
       current.kind === "edit" ? "Категория сохранена" : "Категория создана",
@@ -129,14 +128,7 @@ export function CategoryManager() {
 
   async function quickAdd(parent: CategoryNode, name: string) {
     try {
-      await createCategory({
-        name,
-        icon: parent.icon,
-        color: nextShade(parent.id),
-        parentId: parent.id,
-        sortOrder: nextOrder(parent.id),
-      });
-      await shadeGroup(parent.id);
+      await addCategory({ name, icon: parent.icon, color: nextShade(parent.id), parentId: parent.id });
       bumpDataVersion();
       await revalidateQuery(listCategories);
     } catch (e) {

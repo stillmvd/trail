@@ -427,7 +427,9 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
   const setCategory = useCallback(
     (event: TimelineEvent, categoryId: number | null) => {
-      const cat = (categories ?? []).flatMap((c) => [c, ...c.children]).find((c) => c.id === categoryId) ?? null;
+      const all = getQueryData<CategoryNode[]>(listCategories) ?? [];
+      const cat = all.flatMap((c) => [c, ...c.children]).find((c) => c.id === categoryId) ?? null;
+      if (categoryId !== null && !cat) return show("Категория не найдена", "error");
       void quickUpdate(
         event,
         {
@@ -436,10 +438,10 @@ export function EventsProvider({ children }: { children: ReactNode }) {
           category_icon: cat?.icon ?? null,
           category_color: cat?.color ?? null,
         },
-        cat ? `Категория: ${categoryPath(categories ?? [], cat.id)}` : "Категория снята",
+        cat ? `Категория: ${categoryPath(all, cat.id)}` : "Категория снята",
       );
     },
-    [categories, quickUpdate],
+    [quickUpdate, show],
   );
 
   useEffect(() => {
