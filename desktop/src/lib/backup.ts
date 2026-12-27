@@ -13,6 +13,7 @@ export const backupDirStore = createLocalStore<string>("trail.backup.dir", "", f
 export const backupIntervalStore = createLocalStore<BackupInterval>("trail.backup.interval", "week");
 export const backupKeepStore = createLocalStore<string>("trail.backup.keep", "5");
 export const backupLastStore = createLocalStore<string>("trail.backup.last", "");
+export const backupErrorStore = createLocalStore<string>("trail.backup.error", "");
 
 const INTERVAL_MS: Record<BackupInterval, number> = {
   day: 24 * 60 * 60 * 1000,
@@ -37,13 +38,19 @@ export async function resolveBackupDir(): Promise<string> {
 let running: Promise<string> | null = null;
 
 export function runBackup(destDir: string, keep: number): Promise<string> {
-  running ??= createBackup(destDir, keep).finally(() => {
-    running = null;
-  });
+  running ??= createBackup(destDir, keep)
+    .catch((e) => {
+      backupErrorStore.set(String(e));
+      throw e;
+    })
+    .finally(() => {
+      running = null;
+    });
   return running;
 }
 
 async function createBackup(destDir: string, keep: number): Promise<string> {
+  await invoke("clean_backup_leftovers", { destDir });
   const snapshot = await join(await appDataDir(), `backup-snapshot-${Date.now()}.db`);
   const db = await getDb();
   // VACUUM INTO не принимает плейсхолдеры — путь подставляем строкой, экранируя кавычки.
@@ -52,6 +59,7 @@ async function createBackup(destDir: string, keep: number): Promise<string> {
   const dest = await join(destDir, `timeline-backup-${stamp(new Date())}.zip`);
   const created = await invoke<string>("create_backup", { dbSnapshot: snapshot, dest, keep });
   backupLastStore.set(String(Date.now()));
+  backupErrorStore.set("");
   return created;
 }
 

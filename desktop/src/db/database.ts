@@ -6,6 +6,7 @@ let dbPromise: Promise<Database> | null = null;
 
 async function init(): Promise<Database> {
   const db = await Database.load("sqlite:timeline.db");
+  await db.execute("PRAGMA journal_mode = WAL").catch(() => {});
   const bare = SCHEMA_SQL.split("\n")
     .map((line) => line.replace(/--.*$/, ""))
     .join("\n");
