@@ -1,5 +1,5 @@
 import { eventSurface } from "@/components/events/useEventSurface";
-import { createElement, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createElement, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { Search, X } from "lucide-react";
 import { resolveIcon } from "@/lib/icons";
 import { SIGNIFICANCE_LIST } from "@/lib/significance";
@@ -13,8 +13,10 @@ import type { CategoryNode } from "@/db/queries/categories";
 import type { TimelineEvent } from "@/db/queries/events";
 import { useBack } from "@/lib/back";
 import { tooltip } from "@/components/ui/Tooltip";
+import { GlassCursor } from "./GlassCursor";
 
 const MAX_RESULTS = 8;
+const optionId = (index: number) => `search-option-${index}`;
 
 export function SearchPanel({
   open,
@@ -35,9 +37,13 @@ export function SearchPanel({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [allFor, setAllFor] = useState<string | null>(null);
+  const [cursor, setCursor] = useState({ filter, index: 0 });
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    if (!open) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+    document.querySelector("#search-results [aria-selected=true]")?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [open]);
 
   useBack(open, onClose);
@@ -64,9 +70,47 @@ export function SearchPanel({
   const matched = query ? events.filter((e) => matchesFilter(e, filter)) : [];
   matched.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id));
   const results = allFor === query ? matched : matched.slice(0, MAX_RESULTS);
+  const hasMore = matched.length > results.length;
+  const count = results.length + (hasMore ? 1 : 0);
+  const current = cursor.filter === filter ? Math.min(cursor.index, count - 1) : 0;
+
+  const pick = (index: number) => {
+    if (index < results.length) onSelectResult(results[index]);
+    else {
+      setAllFor(query);
+      inputRef.current?.focus();
+    }
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (count === 0) return;
+    if (e.key === "Enter" && e.target === inputRef.current) {
+      e.preventDefault();
+      pick(current);
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    inputRef.current?.focus();
+    const index = (current + (e.key === "ArrowDown" ? 1 : -1) + count) % count;
+    setCursor({ filter, index });
+    document.getElementById(optionId(index))?.scrollIntoView({ block: "nearest" });
+  };
+
+  const option = (index: number) => ({
+    id: optionId(index),
+    type: "button" as const,
+    role: "option",
+    tabIndex: -1,
+    "aria-selected": index === current,
+    onClick: () => pick(index),
+    onPointerMove: (e: PointerEvent) => {
+      if (index !== current && (e.movementX || e.movementY)) setCursor({ filter, index });
+    },
+  });
 
   return (
-    <Overlay top open={open} label="Поиск" width={568} zIndex={70} onDismiss={onClose} className="gap-3.5 p-5">
+    <Overlay top open={open} label="Поиск" width={568} zIndex={70} onDismiss={onClose} onKeyDown={onKeyDown} className="gap-3.5 p-5">
       <div className="flex items-center gap-2.5 rounded-full bg-surface-2 pl-4 pr-2">
         <Search size={18} strokeWidth={1.75} className="shrink-0 text-muted" />
         <input
@@ -74,6 +118,10 @@ export function SearchPanel({
           type="text"
           name="timeline-search"
           aria-label="Поиск событий"
+          role="combobox"
+          aria-expanded={count > 0}
+          aria-controls="search-results"
+          aria-activedescendant={count > 0 ? optionId(current) : undefined}
           value={filter.query}
           onChange={(e) => onFilterChange({ ...filter, query: e.target.value })}
           placeholder="Поиск по названию и описанию…"
@@ -104,14 +152,20 @@ export function SearchPanel({
               Ничего не найдено.
             </div>
           ) : (
-            <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-              {results.map((event) => (
-                <li key={event.id}>
+            <ul
+              id="search-results"
+              role="listbox"
+              tabIndex={-1}
+              aria-label="Найденные события"
+              className="relative isolate -mx-5 -mt-2 flex max-h-[19rem] scroll-py-2 flex-col gap-1 overflow-y-auto py-2 pl-5 pr-2.5 [scrollbar-gutter:stable] motion-safe:scroll-smooth"
+            >
+              <GlassCursor index={current} />
+              {results.map((event, i) => (
+                <li key={event.id} role="presentation" className="relative z-10">
                   <button
-                    type="button"
-                    onClick={() => onSelectResult(event)}
+                    {...option(i)}
                     {...eventSurface(event.id)}
-                    className="flex h-[42px] w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 text-left transition-colors hover:bg-surface-2"
+                    className="flex h-[42px] w-full cursor-pointer items-center gap-2.5 rounded-full px-3.5 text-left"
                   >
                     {createElement(resolveIcon(event.category_icon), {
                       size: 16,
@@ -129,12 +183,11 @@ export function SearchPanel({
                   </button>
                 </li>
               ))}
-              {matched.length > results.length && (
-                <li>
+              {hasMore && (
+                <li role="presentation" className="relative z-10">
                   <button
-                    type="button"
-                    onClick={() => setAllFor(query)}
-                    className="w-full cursor-pointer rounded-full px-3 py-2 text-center text-xs font-medium text-muted transition-colors hover:bg-surface-2 hover:text-app-text"
+                    {...option(results.length)}
+                    className="h-[42px] w-full cursor-pointer rounded-full px-3 text-center text-xs font-medium text-muted transition-colors aria-selected:text-app-text"
                   >
                     Показать все ({matched.length})
                   </button>

@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -14,6 +14,7 @@ export function Overlay({
   className = "",
   panel,
   onDismiss,
+  onKeyDown,
   children,
 }: {
   open: boolean;
@@ -24,6 +25,7 @@ export function Overlay({
   className?: string;
   panel?: Ref<HTMLDivElement>;
   onDismiss: () => void;
+  onKeyDown?: KeyboardEventHandler;
   children: ReactNode;
 }) {
   return createPortal(
@@ -52,6 +54,7 @@ export function Overlay({
             variants={POP}
             transition={{ type: "spring", duration: 0.3, bounce: 0 }}
             onMouseDown={(e) => e.stopPropagation()}
+            onKeyDown={onKeyDown}
           >
             {children}
           </motion.div>
