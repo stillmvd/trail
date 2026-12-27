@@ -86,7 +86,7 @@ export function DateScrubber({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      className="absolute bottom-24 right-2 top-24 z-20 w-8 cursor-ns-resize touch-none"
+      className="absolute bottom-24 right-0 top-24 z-20 w-5 cursor-ns-resize touch-none"
     >
       <div className="absolute bottom-0 left-1/2 top-0 w-0.5 -translate-x-1/2 rounded-full bg-surface-2 opacity-60" />
       <div
@@ -97,7 +97,7 @@ export function DateScrubber({
       />
       {active && label && (
         <div
-          className="pointer-events-none absolute right-8 -translate-y-1/2 sheet-glass whitespace-nowrap rounded-2xl px-3.5 py-2 text-[13px] font-medium text-app-text"
+          className="pointer-events-none absolute right-6 -translate-y-1/2 sheet-glass whitespace-nowrap rounded-2xl px-3.5 py-2 text-[13px] font-medium text-app-text"
           style={{ top: `${frac * 100}%` }}
         >
           {label}
