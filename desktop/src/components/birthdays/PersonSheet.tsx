@@ -1,13 +1,12 @@
-import { Pencil, Trash2 } from "lucide-react";
-import { formatFullRu, formatDayMonthRu } from "@/lib/dates";
-import { Button } from "@/components/ui/Button";
+import { User } from "lucide-react";
+import { daysUntilBirthday, ageTerm, nextBirthdayISO, turningAge } from "@/lib/birthday";
+import { formatFullRu, formatRu, formatWeekdayFullRu } from "@/lib/dates";
+import { daysLabel } from "@/lib/duration";
+import { PLAIN_COLOR } from "@/components/ui/Glass";
+import { SheetDetails, type Fact } from "@/components/ui/SheetDetails";
 import { SideSheet } from "@/components/ui/SideSheet";
 import { PersonForm, type PersonFormPayload } from "./PersonForm";
-import { AgeHero, BirthdayTiles, PersonPlaceholder } from "./BirthdayParts";
 import type { Person } from "@/db/queries/people";
-import { MediaImg } from "@/components/ui/MediaImg";
-
-const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export type PersonSheetState =
   | { mode: "create" }
@@ -32,7 +31,7 @@ export function PersonSheet({ state, onStartEdit, onCreate, onUpdate, onDelete, 
         : undefined;
 
   return (
-    <SideSheet open={state !== null} onClose={onClose} title={title}>
+    <SideSheet open={state !== null} onClose={onClose} title={title} glass={state?.mode === "view"}>
       {state?.mode === "create" && <PersonForm key="create" onSubmit={onCreate} onCancel={onClose} />}
 
       {state?.mode === "edit" && (
@@ -52,44 +51,28 @@ export function PersonSheet({ state, onStartEdit, onCreate, onUpdate, onDelete, 
       )}
 
       {state?.mode === "view" && (
-        <div className="flex min-h-full flex-col">
-          <PersonView person={state.person} />
-          <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-            <Button variant="danger" onClick={() => onDelete(state.person.id)}>
-              <Trash2 size={16} strokeWidth={1.75} />
-              Удалить
-            </Button>
-            <Button variant="secondary" onClick={onStartEdit}>
-              <Pencil size={16} strokeWidth={1.75} />
-              Редактировать
-            </Button>
-          </div>
-        </div>
+        <SheetDetails
+          title={state.person.name}
+          photo={state.person.photo}
+          color={PLAIN_COLOR}
+          icon={User}
+          term={ageTerm(state.person.birth_date, state.person.has_year)}
+          facts={personFacts(state.person)}
+          onEdit={onStartEdit}
+          onDelete={() => onDelete(state.person.id)}
+        />
       )}
     </SideSheet>
   );
 }
 
-function PersonView({ person }: { person: Person }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="aspect-video w-full overflow-hidden rounded-3xl">
-        {person.photo ? (
-          <MediaImg path={person.photo} full className="h-full w-full object-cover" />
-        ) : (
-          <PersonPlaceholder />
-        )}
-      </div>
-
-      <div>
-        <h3 className="text-2xl font-bold leading-tight tracking-tight text-app-text">{person.name}</h3>
-        <p className="mt-0.5 text-sm text-muted">
-          {person.has_year ? formatFullRu(person.birth_date) : cap(formatDayMonthRu(person.birth_date))}
-        </p>
-      </div>
-
-      <AgeHero person={person} />
-      <BirthdayTiles person={person} />
-    </div>
-  );
+function personFacts({ birth_date, has_year }: Person): Fact[] {
+  const next = nextBirthdayISO(birth_date);
+  const left = daysUntilBirthday(birth_date);
+  const day = `${formatRu(next, "d MMMM")}, ${formatWeekdayFullRu(next)}`;
+  const age = turningAge(birth_date, has_year);
+  const facts: Fact[] = [age === null ? ["День рождения", day] : ["Дата рождения", formatFullRu(birth_date)]];
+  if (age) facts.push(left === 0 ? [`Исполнилось ${age}`, "сегодня"] : [`Исполнится ${age}`, day]);
+  if (left > 0) facts.push(["Осталось", daysLabel(left)]);
+  return facts;
 }

@@ -1,8 +1,9 @@
-import { type KeyboardEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { motion } from "motion/react";
 import { ArrowDownToLine, Cake, Database, Monitor, Moon, Palette, Power, Sun } from "lucide-react";
 import { settingsSectionStore, type SettingsSection } from "@/lib/settingsNav";
 import { appearList } from "@/lib/appear";
+import { arrows } from "@/lib/arrows";
 import { appDataDir } from "@tauri-apps/api/path";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { isEnabled, enable, disable } from "@tauri-apps/plugin-autostart";
@@ -11,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { CategoryManager } from "@/components/settings/CategoryManager";
 import { MarkTypeManager } from "@/components/settings/MarkTypeManager";
 import { BackupPanel, OpenFolderButton, PathText } from "@/components/settings/BackupPanel";
+import { GlassPanel } from "@/components/settings/GlassPanel";
 import { ImageGenPanel } from "@/components/settings/ImageGenPanel";
 import { Row, RowList, SwitchRow } from "@/components/settings/tiles";
 import { themeStore, type ThemePref } from "@/lib/theme";
@@ -23,15 +25,6 @@ const THEMES: { value: ThemePref; label: string; icon: ReactNode }[] = [
   { value: "light", label: "Светлая", icon: <Sun size={20} strokeWidth={1.75} /> },
   { value: "dark", label: "Тёмная", icon: <Moon size={20} strokeWidth={1.75} /> },
 ];
-
-function arrows<T>(e: KeyboardEvent<HTMLElement>, list: T[], current: T, pick: (v: T) => void) {
-  const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-  if (!step) return;
-  e.preventDefault();
-  const i = (list.indexOf(current) + step + list.length) % list.length;
-  pick(list[i]);
-  e.currentTarget.querySelectorAll<HTMLElement>("[role=tab], [role=radio]")[i]?.focus();
-}
 
 function ThemePicker() {
   const theme = themeStore.use();
@@ -153,6 +146,7 @@ function DataSection() {
 
 const BODIES: Record<SettingsSection, () => ReactNode> = {
   general: GeneralSection,
+  glass: GlassPanel,
   refs: RefsSection,
   images: ImageGenPanel,
   data: DataSection,

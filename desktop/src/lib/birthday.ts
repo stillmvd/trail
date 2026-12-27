@@ -1,6 +1,6 @@
-import { differenceInCalendarDays, intervalToDuration, parseISO } from "date-fns";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 import { todayISO } from "./dates";
-import { upcomingAnniversary, unit, YEARS } from "./duration";
+import { dateTerm, termOf, unit, upcomingAnniversary, YEARS, ymdParts, type Term } from "./duration";
 
 // Год при has_year=0 хранится фиктивным (2000): возраст и «сколько исполнится» скрыты,
 // но дата ближайшего ДР считается корректно по дню и месяцу.
@@ -23,13 +23,11 @@ export function turningAge(birthDateISO: string, hasYear: number): number | null
   return upcomingAnniversary(birthDateISO).ordinal;
 }
 
-export type AgeParts = { years: number; months: number; days: number };
-
-export function currentAgeParts(birthDateISO: string, hasYear: number): AgeParts | null {
-  if (!hasYear) return null;
-  if (daysUntilBirthday(birthDateISO) === 0) return { years: upcomingAnniversary(birthDateISO).ordinal, months: 0, days: 0 };
-  const d = intervalToDuration({ start: parseISO(birthDateISO), end: parseISO(todayISO()) });
-  return { years: d.years ?? 0, months: d.months ?? 0, days: d.days ?? 0 };
+export function ageTerm(birthDateISO: string, hasYear: number): Term {
+  if (!hasYear) return dateTerm(nextBirthdayISO(birthDateISO));
+  const { iso, ordinal } = upcomingAnniversary(birthDateISO);
+  const today = todayISO();
+  return { value: termOf(iso === today && ordinal > 0 ? [unit(ordinal, YEARS)] : ymdParts(birthDateISO, today)) };
 }
 
 export function formatTurningAge(birthDateISO: string, hasYear: number): string | null {

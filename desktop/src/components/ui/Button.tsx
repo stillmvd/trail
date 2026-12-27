@@ -1,10 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "glass";
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-amber text-ink hover:brightness-105",
   secondary: "bg-tonal text-app-text hover:bg-tonal-hover",
+  glass: "bg-app-text/[0.09] text-app-text hover:bg-app-text/[0.16]",
   ghost: "text-muted hover:bg-surface-2 hover:text-app-text",
   danger: "text-rust hover:bg-[color-mix(in_srgb,var(--rg-rust)_12%,transparent)]",
 };

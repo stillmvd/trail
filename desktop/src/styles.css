@@ -48,6 +48,11 @@
   --ship-font: var(--ds-font);
 }
 
+.ship-toast {
+  right: 24px;
+  bottom: 92px;
+}
+
 .ship-badge,
 .ship-toast-title {
   --ship-accent: var(--ds-accent-ink);
@@ -699,25 +704,49 @@ h2 {
   }
 }
 
-@keyframes glass-float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0);
-  }
-  50% {
-    transform: translateY(-3px) rotate(-3deg);
-  }
+.glass-glow {
+  position: absolute;
+  inset: 34% 5% -20px;
+  z-index: -1;
+  border-radius: 40px;
+  background: var(--glass-glow) 50% 100% / cover;
+  filter: blur(26px) saturate(1.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--rg-ease);
 }
 
-.glass-float {
-  transform-origin: 50% 60%;
-  animation: glass-float 4.2s ease-in-out infinite both;
+:hover > * > .glass-glow {
+  opacity: 0.62;
+}
+
+[data-theme="light"] :hover > * > .glass-glow {
+  opacity: 0.5;
+}
+
+[data-glass="on"] > * > .glass-plain,
+:not([data-glass="on"]) > * > .glass-canvas {
+  visibility: hidden;
+}
+
+.sheet-glass {
+  background: color-mix(in srgb, var(--rg-surface) 66%, transparent);
+  backdrop-filter: blur(34px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 24px 60px rgb(0 0 0 / 35%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sheet-glass {
+    background: var(--rg-surface);
+    backdrop-filter: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tl-sig-play .tl-sig-star,
-  .tl-sig-play .tl-sig-sweep,
-  .glass-float {
+  .tl-sig-play .tl-sig-sweep {
     animation: none;
   }
 }

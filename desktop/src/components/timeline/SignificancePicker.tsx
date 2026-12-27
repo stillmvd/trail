@@ -6,11 +6,23 @@ const STAR =
   "M12 2.6 14.78 8.24 21 9.15 16.5 13.53 17.56 19.73 12 16.8 6.44 19.73 7.5 13.53 3 9.15 9.22 8.24Z";
 const SIZE: Record<Significance, number> = { 1: 30, 2: 26, 3: 22 };
 
-function Star({ level, index }: { level: Significance; index: number }) {
+export function SignificanceDot({ level, size }: { level: Significance; size: number }) {
+  const { color, onColor, hollow } = getSignificanceMeta(level);
+  return (
+    <span
+      className="grid shrink-0 place-items-center rounded-full bg-app-text/[0.12] text-app-text"
+      style={{ width: size, height: size, ...(!hollow && { background: color, color: onColor }) }}
+    >
+      <Star level={level} index={0} size={Math.round(size * 0.55)} />
+    </span>
+  );
+}
+
+function Star({ level, index, size = SIZE[level] }: { level: Significance; index: number; size?: number }) {
   return (
     <svg
-      width={SIZE[level]}
-      height={SIZE[level]}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       aria-hidden
       className="tl-sig-star"

@@ -15,7 +15,6 @@ const byDateAsc = (a: TimelineEvent, b: TimelineEvent) =>
 function Section({
   title,
   events,
-  variant,
   showHeader,
   accentFirst,
   from = 0,
@@ -23,7 +22,6 @@ function Section({
 }: {
   title: string;
   events: TimelineEvent[];
-  variant: "past" | "future";
   showHeader: boolean;
   accentFirst?: boolean;
   from?: number;
@@ -52,7 +50,6 @@ function Section({
           <motion.div key={event.id} {...appear(from + i)} className="grid">
             <TrackingCard
               event={event}
-              variant={variant}
               highlight={accentFirst && i === 0}
               onClick={onEventClick}
             />
@@ -105,7 +102,6 @@ export function TrackingView({
             <Section
               title="Предстоящее"
               events={future}
-              variant="future"
               showHeader={past.length > 0}
               accentFirst
               onEventClick={onEventClick}
@@ -115,7 +111,6 @@ export function TrackingView({
             <Section
               title="Уже прошло"
               events={past}
-              variant="past"
               showHeader={future.length > 0}
               accentFirst={future.length === 0}
               from={future.length}

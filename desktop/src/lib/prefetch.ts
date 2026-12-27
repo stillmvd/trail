@@ -1,9 +1,11 @@
 import { useEffect } from "react";
+import { context as warmGlass } from "./glass/engine";
 import { prefetchQuery } from "./useQuery";
 import { listAllEvents, loadCalendar, loadTimeline } from "@/db/queries/loaders";
 import { listPeople } from "@/db/queries/people";
 
 async function warm() {
+  warmGlass();
   await Promise.all([
     prefetchQuery(listAllEvents),
     prefetchQuery(loadTimeline),

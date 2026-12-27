@@ -5,12 +5,14 @@ export function MediaImg({
   path,
   full,
   lazy,
+  cors,
   className,
   style,
 }: {
   path: string;
   full?: boolean;
   lazy?: boolean;
+  cors?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -20,6 +22,7 @@ export function MediaImg({
     <img
       src={useThumb ? thumbSrc(path) : mediaSrc(path)}
       alt=""
+      crossOrigin={cors ? "anonymous" : undefined}
       loading={lazy ? "lazy" : undefined}
       decoding={useThumb && !lazy ? "sync" : "async"}
       onError={() => useThumb && setFailed(path)}

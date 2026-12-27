@@ -1,7 +1,7 @@
 import { createLocalStore } from "./localStore";
 import { modeStore, type ViewMode } from "./mode";
 
-export type SettingsSection = "general" | "refs" | "images" | "data";
+export type SettingsSection = "general" | "glass" | "refs" | "images" | "data";
 
 export const settingsSectionStore = createLocalStore<SettingsSection>("trail.settings.section", "general");
 const returnStore = createLocalStore<ViewMode>("trail.settings.return", "timeline");

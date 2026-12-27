@@ -13,6 +13,7 @@ import {
   Tags,
   Sparkles,
   Database,
+  Layers2,
   type LucideIcon,
 } from "lucide-react";
 import { tooltip } from "@/components/ui/Tooltip";
@@ -32,6 +33,7 @@ const DESTINATIONS: { value: ViewMode; label: string; icon: LucideIcon }[] = [
 
 const SECTIONS: { value: SettingsSection; label: string; icon: LucideIcon }[] = [
   { value: "general", label: "Общие", icon: SlidersHorizontal },
+  { value: "glass", label: "Визуализация", icon: Layers2 },
   { value: "refs", label: "Справочники", icon: Tags },
   { value: "images", label: "Картинки", icon: Sparkles },
   { value: "data", label: "Данные", icon: Database },

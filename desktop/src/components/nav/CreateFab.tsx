@@ -1,24 +1,27 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { useEvents } from "@/components/events/EventsProvider";
+import { usePeople } from "@/components/events/PeopleProvider";
 import { tooltip } from "@/components/ui/Tooltip";
 import { useCornerFab } from "@/components/ui/cornerFab";
 import { todayISO } from "@/lib/dates";
 
 export function CreateFab() {
   const { openCreate } = useEvents();
-  const shown = useCornerFab() === "create";
+  const { openCreatePerson } = usePeople();
+  const creates = useCornerFab();
+  const person = creates === "person";
 
   return (
     <AnimatePresence>
-      {shown && (
+      {creates && (
         <motion.button
           key="create-fab"
           type="button"
-          aria-label="Новое событие"
-          aria-keyshortcuts="N"
-          {...tooltip("Новое событие · N", "left")}
-          onClick={() => openCreate(todayISO())}
+          aria-label={person ? "Добавить человека" : "Новое событие"}
+          aria-keyshortcuts={person ? undefined : "N"}
+          {...tooltip(person ? "Добавить человека" : "Новое событие · N", "left")}
+          onClick={() => (person ? openCreatePerson() : openCreate(todayISO()))}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.8 }}

@@ -1,23 +1,28 @@
-import { createElement, useState } from "react";
+import { useState } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
-import { Pencil, Trash2 } from "lucide-react";
-import { SpanHero, TrackingTiles } from "@/components/tracking/TrackingParts";
-import { formatFullRu, formatDayMonthRu } from "@/lib/dates";
-import { elapsedSince, remainingUntil, formatYMD, isFuture, totalDaysCount } from "@/lib/duration";
+import { ImageIcon } from "lucide-react";
+import { formatFullRu, formatWeekdayFullRu } from "@/lib/dates";
+import {
+  anniversaryAhead,
+  dateTerm,
+  daysLabel,
+  isFuture,
+  termOf,
+  totalDaysCount,
+  ymdParts,
+} from "@/lib/duration";
 import { getSignificanceMeta } from "@/lib/significance";
-import { eventAccent } from "@/lib/accent";
 import { resolveIconOrNull } from "@/lib/icons";
 import { mediaSrc } from "@/lib/paths";
-import { Button } from "@/components/ui/Button";
-import { SignificanceIcon } from "@/components/ui/SignificanceIcon";
-import { MetricChip } from "@/components/ui/MetricChip";
+import { PLAIN_COLOR } from "@/components/ui/Glass";
+import { SheetDetails, type Fact } from "@/components/ui/SheetDetails";
 import { Lightbox } from "@/components/ui/Lightbox";
 import { SideSheet } from "@/components/ui/SideSheet";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { CoverPlaceholder } from "@/components/ui/CoverPlaceholder";
 import { EventForm, type EventFormPayload, type EventFormValues } from "./EventForm";
 import { MarkForm, type MarkFormPayload } from "./MarkForm";
-import { splitCategory } from "./CategoryPicker";
+import { CategoryDot, splitCategory } from "./CategoryPicker";
+import { SignificanceDot } from "./SignificancePicker";
 import type { CategoryNode } from "@/db/queries/categories";
 import type { MarkType } from "@/db/queries/markTypes";
 import type { TimelineEvent } from "@/db/queries/events";
@@ -73,7 +78,7 @@ export function EventSheet({
 
   return (
     <>
-      <SideSheet open={state !== null} onClose={close} title={title}>
+      <SideSheet open={state !== null} onClose={close} title={title} glass={state?.mode === "view"}>
         {state?.mode === "create" && (
           <div className="flex min-h-full flex-col gap-3.5">
             <SegmentedControl
@@ -129,19 +134,22 @@ export function EventSheet({
         )}
 
         {state?.mode === "view" && (
-          <div className="flex min-h-full flex-col">
-            <EventView event={state.event} media={state.media} onLightbox={setLbIndex} />
-            <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-              <Button variant="danger" onClick={() => onDelete(state.event.id)}>
-                <Trash2 size={16} strokeWidth={1.75} />
-                Удалить
-              </Button>
-              <Button variant="secondary" onClick={onStartEdit}>
-                <Pencil size={16} strokeWidth={1.75} />
-                Редактировать
-              </Button>
-            </div>
-          </div>
+          <SheetDetails
+            title={state.event.title}
+            photo={state.media[0]?.path ?? null}
+            color={state.event.category_color ?? PLAIN_COLOR}
+            icon={resolveIconOrNull(state.event.category_icon) ?? ImageIcon}
+            term={
+              isPeriod(state.event)
+                ? { pre: "всего", value: termOf(ymdParts(state.event.date, state.event.end_date)) }
+                : dateTerm(state.event.date)
+            }
+            facts={eventFacts(state.event, categories)}
+            note={state.event.description}
+            onPhoto={state.media.length > 0 ? () => setLbIndex(0) : undefined}
+            onEdit={onStartEdit}
+            onDelete={() => onDelete(state.event.id)}
+          />
         )}
       </SideSheet>
 
@@ -159,81 +167,37 @@ export function EventSheet({
   );
 }
 
-function EventView({
-  event,
-  media,
-  onLightbox,
-}: {
-  event: TimelineEvent;
-  media: EventMedia[];
-  onLightbox: (i: number) => void;
-}) {
-  const sig = getSignificanceMeta(event.significance);
-  const accent = eventAccent(event);
-  const Icon = resolveIconOrNull(event.category_icon);
-  const images = media.map((m) => ({ key: `m-${m.id}`, src: mediaSrc(m.path) }));
-  const period = event.end_date !== null;
-  const future = isFuture(event.date);
-  const dateLabel = period
-    ? `${formatDayMonthRu(event.date)} ↔ ${formatFullRu(event.end_date as string)}`
-    : formatFullRu(event.date);
+const isPeriod = (event: TimelineEvent): event is TimelineEvent & { end_date: string } =>
+  event.end_date !== null && event.end_date > event.date;
 
-  const days = period
-    ? differenceInCalendarDays(parseISO(event.end_date as string), parseISO(event.date))
-    : totalDaysCount(event.date);
-  const ymd = period
-    ? formatYMD(event.date, event.end_date as string)
-    : future
-      ? remainingUntil(event.date)
-      : elapsedSince(event.date);
+function categoryFact(event: TimelineEvent, categories: CategoryNode[]): Fact {
+  if (event.category_name === null) return ["Категория", "без категории"];
+  const { categoryId, subcategoryId } = splitCategory(categories, event.category_id);
+  const parent = subcategoryId === null ? null : categories.find((c) => c.id === categoryId);
+  const color = event.category_color ?? PLAIN_COLOR;
+  return [
+    "Категория",
+    parent ? `${parent.name} › ${event.category_name}` : event.category_name,
+    { badge: <CategoryDot cat={{ icon: event.category_icon ?? "", color }} size={32} />, tint: color },
+  ];
+}
 
-  return (
-    <div className="flex flex-col gap-4">
-      <button
-        type="button"
-        onClick={() => images.length > 0 && onLightbox(0)}
-        disabled={images.length === 0}
-        className="block aspect-video w-full overflow-hidden rounded-3xl disabled:cursor-default"
-      >
-        {images.length > 0 ? (
-          <img src={images[0].src} alt="" decoding="async" className="h-full w-full object-cover" />
-        ) : (
-          <CoverPlaceholder fill={accent.fill} icon={event.category_icon} />
-        )}
-      </button>
-
-      <div>
-        <h3 className="text-2xl font-bold leading-tight tracking-tight text-app-text">{event.title}</h3>
-        <p className="mt-0.5 text-sm text-muted">{dateLabel}</p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {event.category_name && (
-          <span
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold"
-            style={{ background: accent.fill, color: accent.onFill }}
-          >
-            {Icon && createElement(Icon, { size: 12 })}
-            <span className="truncate">{event.category_name}</span>
-          </span>
-        )}
-        <MetricChip
-          icon={<SignificanceIcon level={event.significance as Significance} size={12} />}
-          value={sig.label}
-        />
-      </div>
-
-      <SpanHero
-        label={period ? "длительность" : future ? "осталось" : "прошло"}
-        days={days}
-        subs={days >= 30 ? [ymd] : []}
-      />
-
-      <TrackingTiles dateISO={event.date} />
-
-      {event.description && (
-        <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-app-text/90">{event.description}</p>
-      )}
-    </div>
-  );
+function eventFacts(event: TimelineEvent, categories: CategoryNode[]): Fact[] {
+  const total = totalDaysCount(event.date);
+  const next = anniversaryAhead(event.date);
+  const facts: Fact[] = isPeriod(event)
+    ? [
+        ["Период", `${formatFullRu(event.date)} – ${formatFullRu(event.end_date)}`],
+        ["Длительность", daysLabel(differenceInCalendarDays(parseISO(event.end_date), parseISO(event.date)))],
+      ]
+    : [["Дата", `${formatFullRu(event.date)}, ${formatWeekdayFullRu(event.date)}`]];
+  if (total > 0) facts.push([isFuture(event.date) ? "Осталось" : "Прошло", daysLabel(total)]);
+  if (next) {
+    const years = next.ordinal % 10 === 1 && next.ordinal % 100 !== 11 ? "года" : "лет";
+    facts.push([`До ${next.ordinal} ${years}`, next.daysUntil === 0 ? "сегодня" : daysLabel(next.daysUntil)]);
+  }
+  const { level, label } = getSignificanceMeta(event.significance);
+  facts.push(categoryFact(event, categories));
+  facts.push(["Значимость", label.toLowerCase(), { badge: <SignificanceDot level={level} size={32} /> }]);
+  return facts;
 }

@@ -1,4 +1,4 @@
-import { intervalToDuration, differenceInCalendarDays, parseISO } from "date-fns";
+import { addMonths, differenceInCalendarDays, differenceInCalendarMonths, parseISO } from "date-fns";
 import { todayISO, toISO } from "./dates";
 
 export type PluralForms = [one: string, few: string, many: string];
@@ -6,9 +6,6 @@ export type PluralForms = [one: string, few: string, many: string];
 export const YEARS: PluralForms = ["год", "года", "лет"];
 export const MONTHS: PluralForms = ["месяц", "месяца", "месяцев"];
 export const DAYS: PluralForms = ["день", "дня", "дней"];
-const HOURS: PluralForms = ["час", "часа", "часов"];
-const MINUTES: PluralForms = ["минута", "минуты", "минут"];
-const SECONDS: PluralForms = ["секунда", "секунды", "секунд"];
 
 export function pluralRu(n: number, [one, few, many]: PluralForms): string {
   const abs = Math.abs(n) % 100;
@@ -29,30 +26,41 @@ export function isPast(dateISO: string): boolean {
   return dateISO <= todayISO();
 }
 
-/** Разница в годах/месяцах/днях между двумя датами (from ≤ to). Только ненулевые единицы. */
-export function formatYMD(fromISO: string, toISO: string): string {
-  const d = intervalToDuration({ start: parseISO(fromISO), end: parseISO(toISO) });
-  const years = d.years ?? 0;
-  const months = d.months ?? 0;
-  const days = d.days ?? 0;
-  const parts: string[] = [];
-  if (years) parts.push(unit(years, YEARS));
-  if (months) parts.push(unit(months, MONTHS));
-  if (days) parts.push(unit(days, DAYS));
-  return parts.length ? parts.join(" ") : "сегодня";
+/** Разница в годах, месяцах и днях между двумя датами (from ≤ to). Только ненулевые единицы. */
+export function ymdParts(fromISO: string, toISO: string): string[] {
+  const from = parseISO(fromISO);
+  const to = parseISO(toISO);
+  let months = differenceInCalendarMonths(to, from);
+  if (addMonths(from, months) > to) months -= 1;
+  const years = Math.floor(months / 12);
+  const days = differenceInCalendarDays(to, addMonths(from, months));
+  return [
+    years && unit(years, YEARS),
+    months % 12 && unit(months % 12, MONTHS),
+    days && unit(days, DAYS),
+  ].filter((part) => typeof part === "string");
 }
 
-export const elapsedSince = (dateISO: string) => formatYMD(dateISO, todayISO());
-export const remainingUntil = (dateISO: string) => formatYMD(todayISO(), dateISO);
+export type Term = { pre?: string; value: string };
+
+export const termOf = (parts: string[]) =>
+  parts
+    .slice(0, 2)
+    .map((part) => part.replace(" ", "\u00a0"))
+    .join(" ") || "Сегодня";
+
+export function dateTerm(dateISO: string): Term {
+  const today = todayISO();
+  return dateISO > today
+    ? { pre: "через", value: termOf(ymdParts(today, dateISO)) }
+    : { value: termOf(ymdParts(dateISO, today)) };
+}
 
 export function totalDaysCount(dateISO: string): number {
   return Math.abs(differenceInCalendarDays(parseISO(dateISO), parseISO(todayISO())));
 }
 
-export function formatTotalDays(dateISO: string): string {
-  const n = totalDaysCount(dateISO);
-  return `${n.toLocaleString("ru-RU")} ${pluralRu(n, DAYS)}`;
-}
+export const daysLabel = (n: number) => `${n.toLocaleString("ru-RU")} ${pluralRu(n, DAYS)}`;
 
 const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
@@ -99,51 +107,4 @@ export function upcomingAnniversary(dateISO: string): { iso: string; ordinal: nu
   let year = today.getFullYear();
   if (differenceInCalendarDays(anniversaryInYear(origin, year), today) < 0) year += 1;
   return { iso: toISO(anniversaryInYear(origin, year)), ordinal: year - origin.getFullYear() };
-}
-
-// Порог «близости» будущего события: ближе — живой обратный отсчёт, дальше — статично.
-export const COUNTDOWN_THRESHOLD_DAYS = 30;
-
-export interface CountdownParts {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
-  done: boolean;
-}
-
-// Локальная полночь целевого дня: счётчик обнуляется ровно тогда, когда событие
-// переходит future→past по локальному todayISO (isoToMs — UTC, рассинхронизировался бы).
-function localMidnightMs(iso: string): number {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).getTime();
-}
-
-export function countdownParts(targetISO: string, nowMs: number): CountdownParts {
-  const diff = localMidnightMs(targetISO) - nowMs;
-  if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0, done: true };
-  return {
-    days: Math.floor(diff / 86_400_000),
-    hours: Math.floor(diff / 3_600_000) % 24,
-    minutes: Math.floor(diff / 60_000) % 60,
-    seconds: Math.floor(diff / 1000) % 60,
-    done: false,
-  };
-}
-
-// Полный адаптивный формат: от старшей ненулевой единицы до секунд, рус. плюрализация каждой.
-// «3 дня 11 часов 12 минут 40 секунд», «5 минут 40 секунд», «40 секунд».
-export function formatCountdown({ days, hours, minutes, seconds }: CountdownParts): string {
-  const units: [number, PluralForms][] = [
-    [days, DAYS],
-    [hours, HOURS],
-    [minutes, MINUTES],
-    [seconds, SECONDS],
-  ];
-  const start = units.findIndex(([n]) => n > 0);
-  if (start === -1) return unit(0, SECONDS);
-  return units
-    .slice(start)
-    .map(([n, forms]) => unit(n, forms))
-    .join(" ");
 }
